@@ -62,11 +62,11 @@
   },
   "devDependencies": {
     "@csstools/css-calc": "^3.4.4",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "fast-check": "^4.11.0",
-    "oxfmt": "^0.80.0",
-    "oxlint": "^1.95.0",
-    "postcss": "^8.5.33",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
+    "postcss": "^8.5.34",
     "typescript": "~7.0.2"
   },
   "dependencies": {
