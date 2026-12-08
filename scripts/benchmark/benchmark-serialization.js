@@ -229,3 +229,6 @@ for (const [name, build, sizes] of cases) {
   }
   console.log();
 }
+
+// Reading the sink keeps materialized output observable and confirms it ran.
+assert.ok(consumedBytes > 0, 'materialized serializations produced no output');
