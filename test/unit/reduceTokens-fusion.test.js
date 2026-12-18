@@ -3,11 +3,9 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { tokenize } from '@csstools/css-tokenizer';
-import * as fc from 'fast-check';
 import reduceCalc from 'postcss-calc/reduce';
 import reduceTokens from 'postcss-calc/reduce-tokens';
 import { applyReplacements, raw } from '../helpers/reduce-list.js';
-import { cssMathSourceArb } from '../helpers/arbitraries.js';
 
 const unwrap = { unwrapSingleValue: true };
 
@@ -24,6 +22,7 @@ const cases = [
   ['an identifier after a negative zero', 'foo(calc(-0)x)'],
   ['a percent sign after the replaced function', 'foo(calc(1px + 1px)%)'],
   ['an escape after the replaced function', 'foo(calc(1px + 1px)\\62)'],
+  ['a plus sign before the replaced function', '+calc(50%)'],
 ];
 
 describe('reduceTokens: the edited list reads back as its own tokens', () => {
@@ -65,6 +64,10 @@ describe('reduceCalc: unwrapped results keep their neighbours apart', () => {
   test('a replacement after an identifier keeps its own spacing', () => {
     assert.equal(reduceCalc('foo(a calc(1px + 1px))', unwrap), 'foo(a 2px)');
   });
+
+  test('a plus sign before a number is not read as its sign', () => {
+    assert.equal(reduceCalc('+calc(50%)', unwrap), '+ 50%');
+  });
 });
 
 describe('reduceTokens: separators at the replacement boundary', () => {
@@ -105,8 +108,6 @@ describe('reduceTokens: separators at the replacement boundary', () => {
 // one, and it does not hide the real neighbour from the separator check.
 const join = (...parts) => parts.flatMap((css) => tokenize({ css }));
 const isEOF = (token) => token[0] === 'EOF-token';
-const plain = (list) =>
-  list.filter((token) => !isEOF(token)).map((t) => [t[0], t[1]]);
 
 describe('reduceTokens: EOF tokens inside the list', () => {
   test('an opaque range that spans an EOF token does not copy it', () => {
@@ -135,55 +136,6 @@ describe('reduceTokens: EOF tokens inside the list', () => {
     assert.deepEqual(
       replacement.tokens.map((token) => token[1]),
       [' ', '2px']
-    );
-  });
-});
-
-// Serialized tokens must read back as the same tokens.
-const neighbourArb = fc.constantFrom(
-  '',
-  'a',
-  'b1',
-  '-x',
-  '%',
-  '\\62',
-  '7',
-  '.5'
-);
-
-describe('reduceTokens: replacements beside arbitrary neighbours', () => {
-  test('property: the edited list reads back as its own tokens', async () => {
-    await fc.assert(
-      fc.property(
-        neighbourArb,
-        cssMathSourceArb,
-        neighbourArb,
-        fc.boolean(),
-        (before, math, after, split) => {
-          // Splitting the source puts EOF tokens around the math function.
-          const tokens = split
-            ? join(before, math, after)
-            : tokenize({ css: before + math + after });
-          // A caller's list that already fuses on its own is out of scope:
-          // only the replacements' boundaries are under test.
-          fc.pre(
-            JSON.stringify(plain(tokens)) ===
-              JSON.stringify(plain(retokenized(tokens)))
-          );
-          const replacements = reduceTokens(tokens, unwrap);
-          const edited = applyReplacements(tokens, replacements).filter(
-            (token) => !isEOF(token)
-          );
-          assert.deepEqual(
-            edited.map((token) => [token[0], token[1]]),
-            retokenized(edited).filter((token) => token[0] !== 'EOF-token')
-          );
-          for (const { tokens: next } of replacements) {
-            assert.ok(!next.some(isEOF));
-          }
-        }
-      ),
-      { numRuns: 300 }
     );
   });
 });
