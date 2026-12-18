@@ -92,6 +92,18 @@ const contextArb = fc.constantFrom(
   '"calc(1px + 2px)" $',
   '$ !important'
 );
+// Text that touches the function, so an unwrapped result could merge with it.
+const touchingContextArb = fc.constantFrom(
+  '$b',
+  '$-x',
+  '$%',
+  '$\\62',
+  '$7',
+  '$.5',
+  '%$',
+  '+$',
+  '$$'
+);
 // One or more functions inside surrounding text, such as a declaration value.
 const edgeSourceArb = fc
   .tuple(contextArb, fc.array(edgeFunctionArb, { minLength: 1, maxLength: 2 }))
@@ -118,14 +130,37 @@ function assertPrintersAgree(source, options) {
 
 describe('string and token printers', () => {
   test('the edited token list has the tokens of the string reducer output', async () => {
-    await fc.assert(fc.property(cssMathSourceArb, optionsArb, assertPrintersAgree), {
-      numRuns: NUM_RUNS,
-    });
+    await fc.assert(
+      fc.property(cssMathSourceArb, optionsArb, assertPrintersAgree),
+      {
+        numRuns: NUM_RUNS,
+      }
+    );
   });
 
   test('they agree on edge terms, escapes, opaque fallbacks and surrounding text', async () => {
-    await fc.assert(fc.property(edgeSourceArb, optionsArb, assertPrintersAgree), {
-      numRuns: NUM_RUNS * 2,
-    });
+    await fc.assert(
+      fc.property(edgeSourceArb, optionsArb, assertPrintersAgree),
+      {
+        numRuns: NUM_RUNS * 2,
+      }
+    );
+  });
+
+  test('they agree when replacements touch their neighbours', async () => {
+    await fc.assert(
+      fc.property(
+        touchingContextArb,
+        fc.oneof(edgeFunctionArb, cssMathSourceArb),
+        (context, math) =>
+          assertPrintersAgree(
+            context.replaceAll('$', () => math),
+            {
+              unwrapSingleValue: true,
+            }
+          )
+      ),
+      { numRuns: NUM_RUNS }
+    );
   });
 });
