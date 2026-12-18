@@ -9,7 +9,7 @@
 // hunting. We still keep them in CI as a guardrail.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { simplify } from '../../src/lib/simplify.js';
 import { analyze } from '../../src/lib/analyze.js';
 import { serialize } from '../../src/lib/serialize.js';
@@ -34,8 +34,8 @@ for (const [label, arb] of [
   ['', astArb(4)],
   [' under degenerate / float leaves', astArbWithDegenerate(4)],
 ]) {
-  test(`property: simplify is idempotent${label}`, () => {
-    fc.assert(
+  test(`property: simplify is idempotent${label}`, async () => {
+    await fc.assert(
       fc.property(arb, (ast) => {
         const once = simplify(ast);
         return str(once) === str(simplify(once));
@@ -43,8 +43,8 @@ for (const [label, arb] of [
       { numRuns: NUM_RUNS }
     );
   });
-  test(`property: simplify → serialize → parse → simplify is a fixed point${label}`, () => {
-    fc.assert(
+  test(`property: simplify → serialize → parse → simplify is a fixed point${label}`, async () => {
+    await fc.assert(
       fc.property(arb, (ast) => {
         const str1 = str(simplify(ast));
         return str1 === str(simplify(parseSource(str1)));
@@ -55,8 +55,8 @@ for (const [label, arb] of [
 }
 // --- Reducer idempotence -------------------------------------------------
 // Reducing the reducer's own output must not change it.
-test('property: reduceCalc(reduceCalc(x)) === reduceCalc(x)', () => {
-  fc.assert(
+test('property: reduceCalc(reduceCalc(x)) === reduceCalc(x)', async () => {
+  await fc.assert(
     fc.property(astArb(4), (ast) => {
       const once = reduceCalc(`calc(${str(ast)})`);
       return reduceCalc(once) === once;
@@ -72,8 +72,8 @@ for (const [label, arb] of [
   ['', astArb(4)],
   [' on degenerate trees', astArbWithDegenerate(3)],
 ]) {
-  test(`property: simplification preserves analysis invariants${label}`, () => {
-    fc.assert(
+  test(`property: simplification preserves analysis invariants${label}`, async () => {
+    await fc.assert(
       fc.property(arb, (ast) => {
         const before = analyze(ast);
         if (!before.valid) return true;
@@ -111,8 +111,8 @@ test('property: percentage division is typed as a number before simplification',
 // serialize(simplify(x)) parsed+simplified back must be indistinguishable
 // from the first simplified form at the string level.
 // --- Multiplicative identity ---------------------------------------------
-test('property: x * 1 ≡ simplify(x)', () => {
-  fc.assert(
+test('property: x * 1 ≡ simplify(x)', async () => {
+  await fc.assert(
     fc.property(astArb(3), (ast) => {
       const withOne = mkProduct([
         { exponent: 1, node: ast },
@@ -126,8 +126,8 @@ test('property: x * 1 ≡ simplify(x)', () => {
   );
 });
 // --- Additive identity (numeric only) ------------------------------------
-test('property: numeric x + 0 ≡ simplify(x)', () => {
-  fc.assert(
+test('property: numeric x + 0 ≡ simplify(x)', async () => {
+  await fc.assert(
     fc.property(numericAstArb(3), (ast) => {
       const withZero = mkSum([
         { sign: 1, node: ast },
@@ -141,8 +141,8 @@ test('property: numeric x + 0 ≡ simplify(x)', () => {
   );
 });
 // --- Double negation -----------------------------------------------------
-test('property: -(-x) ≡ simplify(x)', () => {
-  fc.assert(
+test('property: -(-x) ≡ simplify(x)', async () => {
+  await fc.assert(
     // Double negation is a CSS identity only for a type-valid calculation.
     // The structural generator intentionally combines arbitrary dimensions,
     // which can otherwise produce invalid sums such as `-0 + 0px`.

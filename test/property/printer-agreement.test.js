@@ -3,7 +3,7 @@
 // string reducer's output: same types, raw text and parsed values.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { TokenType, tokenize } from '@csstools/css-tokenizer';
 import reduceCalc from 'postcss-calc/reduce';
 import reduceTokens from 'postcss-calc/reduce-tokens';
@@ -117,14 +117,14 @@ function assertPrintersAgree(source, options) {
 }
 
 describe('string and token printers', () => {
-  test('the edited token list has the tokens of the string reducer output', () => {
-    fc.assert(fc.property(cssMathSourceArb, optionsArb, assertPrintersAgree), {
+  test('the edited token list has the tokens of the string reducer output', async () => {
+    await fc.assert(fc.property(cssMathSourceArb, optionsArb, assertPrintersAgree), {
       numRuns: NUM_RUNS,
     });
   });
 
-  test('they agree on edge terms, escapes, opaque fallbacks and surrounding text', () => {
-    fc.assert(fc.property(edgeSourceArb, optionsArb, assertPrintersAgree), {
+  test('they agree on edge terms, escapes, opaque fallbacks and surrounding text', async () => {
+    await fc.assert(fc.property(edgeSourceArb, optionsArb, assertPrintersAgree), {
       numRuns: NUM_RUNS * 2,
     });
   });

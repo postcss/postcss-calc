@@ -3,7 +3,7 @@
 // expands to, the reduced expression must evaluate like the original.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import reduceCalc from 'postcss-calc/reduce';
 
 const tokenArb = fc.constantFrom(
@@ -49,8 +49,8 @@ function evaluate(value, tokens) {
   return Function(`"use strict"; return ${expression};`)();
 }
 
-test('property: reduced expressions evaluate like their token substitution', () => {
-  fc.assert(
+test('property: reduced expressions evaluate like their token substitution', async () => {
+  await fc.assert(
     fc.property(expr, tokensArb, (input, tokens) => {
       const source = `calc(${input})`;
       const output = reduceCalc(source, { precision: false });

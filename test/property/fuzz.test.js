@@ -17,7 +17,7 @@
 // Planned errors (`Expected X at position Y`, `Unexpected token`) are
 // fine. Returns are fine. Crashes are not.
 import { describe, test } from 'node:test';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -61,8 +61,8 @@ function tryPipeline(input) {
   }
 }
 // --- 1. Random-string crash-resistance ---------------------------------
-test('fuzz: random short strings parse cleanly or throw a planned error', () => {
-  fc.assert(
+test('fuzz: random short strings parse cleanly or throw a planned error', async () => {
+  await fc.assert(
     fc.property(fuzzString, (s) => tryPipeline(s).planned),
     { numRuns: FUZZ_RUNS }
   );
@@ -112,8 +112,8 @@ const mutatedCorpus = fc
   )
   .map(([s, op, pos, ch]) => mutateString(s, op, pos, ch));
 
-test('fuzz: mutated cssnano corpus parses cleanly or throws planned error', () => {
-  fc.assert(
+test('fuzz: mutated cssnano corpus parses cleanly or throws planned error', async () => {
+  await fc.assert(
     fc.property(mutatedCorpus, (s) => tryPipeline(s).planned),
     { numRuns: FUZZ_RUNS }
   );
@@ -126,8 +126,8 @@ test('fuzz: mutated cssnano corpus parses cleanly or throws planned error', () =
 const out = (n) => serialize(simplify(n), { precision: 10 });
 
 describe('metamorphic calc() wrappers', () => {
-  test('metamorphic: calc(x) simplifies to the same string as x', () => {
-    fc.assert(
+  test('metamorphic: calc(x) simplifies to the same string as x', async () => {
+    await fc.assert(
       fc.property(astArb(3), (ast) => {
         const direct = out(ast);
         const wrapped = out({ type: 'Call', name: 'calc', args: [ast] });
@@ -137,8 +137,8 @@ describe('metamorphic calc() wrappers', () => {
     );
   });
 
-  test('metamorphic: calc(calc(x)) simplifies to the same string as x', () => {
-    fc.assert(
+  test('metamorphic: calc(calc(x)) simplifies to the same string as x', async () => {
+    await fc.assert(
       fc.property(astArb(3), (ast) => {
         const direct = out(ast);
         const doubled = out({
@@ -152,11 +152,11 @@ describe('metamorphic calc() wrappers', () => {
     );
   });
 
-  test('metamorphic: vendor-prefixed calc unwraps to the same string', () => {
+  test('metamorphic: vendor-prefixed calc unwraps to the same string', async () => {
     // simplifyCall handles `-webkit-calc` / `-moz-calc` identically to `calc`
     // (see simplify.ts ~line 296). Random ASTs wrapped in either prefix
     // should simplify to the same canonical form.
-    fc.assert(
+    await fc.assert(
       fc.property(
         astArb(3),
         fc.constantFrom('calc', '-webkit-calc', '-moz-calc'),

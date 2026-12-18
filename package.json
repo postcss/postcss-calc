@@ -63,7 +63,7 @@
   "devDependencies": {
     "@csstools/css-calc": "^3.4.4",
     "@types/node": "^26.6.12",
-    "fast-check": "^4.11.0",
+    "fast-check": "^5.0.1",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
     "postcss": "^8.5.35",

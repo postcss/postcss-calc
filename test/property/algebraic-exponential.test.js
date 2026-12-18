@@ -8,14 +8,14 @@
 // zero divisors) are filtered out per-law because most laws require finite
 // non-degenerate values.
 import { describe, test } from 'node:test';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { call, num } from '../../src/lib/node.js';
 import { numeric } from '../helpers/numeric.js';
 import { NUM_RUNS, outAst as out } from '../helpers/laws.js';
 
 // --- pow / sqrt / log / exp / hypot laws (§10.5) ----------------------
-test('law: pow(x, 1) ≡ x for finite x', () => {
-  fc.assert(
+test('law: pow(x, 1) ≡ x for finite x', async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: -1000, max: 1000 }), (v) => {
       const lhs = out(call('pow', [num(v), num(1)]));
       const rhs = out(num(v));
@@ -26,8 +26,8 @@ test('law: pow(x, 1) ≡ x for finite x', () => {
 });
 
 describe('exponential function laws', () => {
-  test('law: pow(x, 0) ≡ 1 for finite x', () => {
-    fc.assert(
+  test('law: pow(x, 0) ≡ 1 for finite x', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: -1000, max: 1000 }), (v) => {
         return out(call('pow', [num(v), num(0)])) === 'calc(1)';
       }),
@@ -35,8 +35,8 @@ describe('exponential function laws', () => {
     );
   });
 
-  test('law: sqrt(pow(x, 2)) ≡ abs(x) for finite x', () => {
-    fc.assert(
+  test('law: sqrt(pow(x, 2)) ≡ abs(x) for finite x', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: -100, max: 100 }), (v) => {
         const lhs = numeric(out(call('sqrt', [call('pow', [num(v), num(2)])])));
         const rhs = Math.abs(v);
@@ -46,8 +46,8 @@ describe('exponential function laws', () => {
     );
   });
 
-  test('law: log(exp(x)) ≡ x for finite x within precision', () => {
-    fc.assert(
+  test('law: log(exp(x)) ≡ x for finite x within precision', async () => {
+    await fc.assert(
       fc.property(fc.float({ min: -50, max: 50, noNaN: true }), (v) => {
         const lhs = numeric(out(call('log', [call('exp', [num(v)])])));
         return Math.abs(v) < 1e-12 || Math.abs(lhs - v) < 1e-6;
@@ -56,8 +56,8 @@ describe('exponential function laws', () => {
     );
   });
 
-  test('law: exp(log(x)) ≡ x for finite x > 0 within precision', () => {
-    fc.assert(
+  test('law: exp(log(x)) ≡ x for finite x > 0 within precision', async () => {
+    await fc.assert(
       fc.property(
         fc.float({
           min: Math.fround(1e-3),
@@ -73,8 +73,8 @@ describe('exponential function laws', () => {
     );
   });
 
-  test('law: hypot(x) ≡ abs(x) for finite x', () => {
-    fc.assert(
+  test('law: hypot(x) ≡ abs(x) for finite x', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: -1000, max: 1000 }), (v) => {
         const lhs = out(call('hypot', [num(v)]));
         const rhs = out(call('abs', [num(v)]));

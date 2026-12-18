@@ -3,7 +3,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { tokenize } from '@csstools/css-tokenizer';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import reduceCalc from 'postcss-calc/reduce';
 import reduceTokens from 'postcss-calc/reduce-tokens';
 import { applyReplacements, raw } from '../helpers/reduce-list.js';
@@ -152,8 +152,8 @@ const neighbourArb = fc.constantFrom(
 );
 
 describe('reduceTokens: replacements beside arbitrary neighbours', () => {
-  test('property: the edited list reads back as its own tokens', () => {
-    fc.assert(
+  test('property: the edited list reads back as its own tokens', async () => {
+    await fc.assert(
       fc.property(
         neighbourArb,
         cssMathSourceArb,
