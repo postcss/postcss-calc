@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
-## Unreleased
+## 11.3.1 (2026-12-18)
 
 ### Bug fixes
 
@@ -26,6 +26,8 @@ All notable changes to this project will be documented in this file. See [commit
 
 - `postcss-calc/reduce-tokens` has the same fix. The last token of a replacement
   can now include the space that ends its escape.
+
+- update PostCSS peer dependency to 8.5.35
 
 ## 11.3.0 (2026-11-14)
 
