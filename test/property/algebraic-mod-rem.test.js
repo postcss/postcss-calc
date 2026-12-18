@@ -8,15 +8,15 @@
 // zero divisors) are filtered out per-law because most laws require finite
 // non-degenerate values.
 import { describe, test } from 'node:test';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { call, num, ident } from '../../src/lib/node.js';
 import { numeric } from '../helpers/numeric.js';
 import { NUM_RUNS, outAst as out } from '../helpers/laws.js';
 import { finiteNum, positiveNum } from '../helpers/arbitraries.js';
 
 // --- mod / rem laws ------------------------------------------------------
-test('law: mod range — 0 ≤ mod(x, B) < B (for B > 0, finite x)', () => {
-  fc.assert(
+test('law: mod range — 0 ≤ mod(x, B) < B (for B > 0, finite x)', async () => {
+  await fc.assert(
     fc.property(finiteNum, positiveNum, (x, b) => {
       const r = numeric(out(call('mod', [x, b])));
       return r >= 0 && r < b.value;
@@ -26,8 +26,8 @@ test('law: mod range — 0 ≤ mod(x, B) < B (for B > 0, finite x)', () => {
 });
 
 describe('mod() and rem() laws', () => {
-  test('law: rem range — |rem(x, B)| < B (for B > 0, finite x)', () => {
-    fc.assert(
+  test('law: rem range — |rem(x, B)| < B (for B > 0, finite x)', async () => {
+    await fc.assert(
       fc.property(finiteNum, positiveNum, (x, b) => {
         const r = numeric(out(call('rem', [x, b])));
         return Math.abs(r) < b.value;
@@ -36,8 +36,8 @@ describe('mod() and rem() laws', () => {
     );
   });
 
-  test('law: rem sign follows dividend — sign(rem(x, B)) ∈ {sign(x), 0}', () => {
-    fc.assert(
+  test('law: rem sign follows dividend — sign(rem(x, B)) ∈ {sign(x), 0}', async () => {
+    await fc.assert(
       fc.property(finiteNum, positiveNum, (x, b) => {
         const r = numeric(out(call('rem', [x, b])));
         if (r === 0) return true;
@@ -47,8 +47,8 @@ describe('mod() and rem() laws', () => {
     );
   });
 
-  test('law: mod periodicity — mod(x + B, B) ≡ mod(x, B)', () => {
-    fc.assert(
+  test('law: mod periodicity — mod(x + B, B) ≡ mod(x, B)', async () => {
+    await fc.assert(
       fc.property(finiteNum, positiveNum, (x, b) => {
         const lhs = numeric(out(call('mod', [num(x.value + b.value), b])));
         const rhs = numeric(out(call('mod', [x, b])));
@@ -58,8 +58,8 @@ describe('mod() and rem() laws', () => {
     );
   });
 
-  test('law: spec line 1017 — rem(A, B) ≡ A − round(to-zero, A, B)', () => {
-    fc.assert(
+  test('law: spec line 1017 — rem(A, B) ≡ A − round(to-zero, A, B)', async () => {
+    await fc.assert(
       fc.property(finiteNum, positiveNum, (a, b) => {
         const lhs = numeric(out(call('rem', [a, b])));
         const r = numeric(out(call('round', [ident('to-zero'), a, b])));
@@ -70,10 +70,10 @@ describe('mod() and rem() laws', () => {
     );
   });
 
-  test('law: spec line 1017 — mod(A, B) ≡ A − round(down, A, B) (for B > 0)', () => {
+  test('law: spec line 1017 — mod(A, B) ≡ A − round(down, A, B) (for B > 0)', async () => {
     // Spec gives the general form mod(A, B) = A − sign(B)*round(down, A*sign(B), B).
     // For B > 0 this reduces to mod(A, B) = A − round(down, A, B).
-    fc.assert(
+    await fc.assert(
       fc.property(finiteNum, positiveNum, (a, b) => {
         const lhs = numeric(out(call('mod', [a, b])));
         const r = numeric(out(call('round', [ident('down'), a, b])));
@@ -86,8 +86,8 @@ describe('mod() and rem() laws', () => {
 });
 
 // --- Cross-function and metamorphic ---------------------------------------
-test('metamorphic: round scales — round(k·x, k·B) ≡ k·round(x, B), k > 0', () => {
-  fc.assert(
+test('metamorphic: round scales — round(k·x, k·B) ≡ k·round(x, B), k > 0', async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom('nearest', 'up', 'down', 'to-zero'),
       fc.integer({ min: -100, max: 100 }),

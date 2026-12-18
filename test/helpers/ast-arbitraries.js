@@ -1,6 +1,6 @@
 // Shared fast-check arbitraries for property-based and differential tests.
 // Kept in a module-private file so the test runner doesn't pick it up.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { call, dim, ident, mkSum, mkProduct, num } from '../../src/lib/node.js';
 import { serialize } from '../../src/lib/serialize.js';
 // '%' participates in leaf generation, so the differential generator can

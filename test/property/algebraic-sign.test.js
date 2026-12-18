@@ -8,7 +8,7 @@
 // zero divisors) are filtered out per-law because most laws require finite
 // non-degenerate values.
 import { describe, test } from 'node:test';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { call, num, dim } from '../../src/lib/node.js';
 import { numeric, scalarText } from '../helpers/numeric.js';
 import { NUM_RUNS, outAst as out } from '../helpers/laws.js';
@@ -32,8 +32,8 @@ const finiteDim = fc
 const finiteLeaf = fc.oneof(finiteNum, finiteDim);
 
 // --- abs / sign laws -----------------------------------------------------
-test('law: abs is idempotent — abs(abs(x)) ≡ abs(x)', () => {
-  fc.assert(
+test('law: abs is idempotent — abs(abs(x)) ≡ abs(x)', async () => {
+  await fc.assert(
     fc.property(finiteLeaf, (x) => {
       const lhs = out(call('abs', [call('abs', [x])]));
       const rhs = out(call('abs', [x]));
@@ -44,8 +44,8 @@ test('law: abs is idempotent — abs(abs(x)) ≡ abs(x)', () => {
 });
 
 describe('abs() and sign() laws', () => {
-  test('law: abs is even — abs(-x) ≡ abs(x)', () => {
-    fc.assert(
+  test('law: abs is even — abs(-x) ≡ abs(x)', async () => {
+    await fc.assert(
       fc.property(finiteLeaf, (x) => {
         const negX = x.type === 'Num' ? num(-x.value) : dim(-x.value, x.unit);
         return out(call('abs', [negX])) === out(call('abs', [x]));
@@ -54,8 +54,8 @@ describe('abs() and sign() laws', () => {
     );
   });
 
-  test('law: abs(x) is non-negative for finite x', () => {
-    fc.assert(
+  test('law: abs(x) is non-negative for finite x', async () => {
+    await fc.assert(
       fc.property(finiteLeaf, (x) => {
         const absStr = out(call('abs', [x]));
         // Output is `<number>` or `<value><unit>`; never starts with `-`.
@@ -65,8 +65,8 @@ describe('abs() and sign() laws', () => {
     );
   });
 
-  test('law: sign is idempotent on its codomain — sign(sign(x)) ≡ sign(x)', () => {
-    fc.assert(
+  test('law: sign is idempotent on its codomain — sign(sign(x)) ≡ sign(x)', async () => {
+    await fc.assert(
       fc.property(finiteLeaf, (x) => {
         const inner = out(call('sign', [x]));
         // sign(x) returns a bare number in {-1, 0, 1}; sign of that is the
@@ -78,8 +78,8 @@ describe('abs() and sign() laws', () => {
     );
   });
 
-  test('law: sign is odd — sign(-x) ≡ -sign(x) (when x ≠ 0)', () => {
-    fc.assert(
+  test('law: sign is odd — sign(-x) ≡ -sign(x) (when x ≠ 0)', async () => {
+    await fc.assert(
       fc.property(finiteNonzeroNum, (x) => {
         const negX = num(-x.value);
         const lhs = numeric(out(call('sign', [negX])));
@@ -90,8 +90,8 @@ describe('abs() and sign() laws', () => {
     );
   });
 
-  test('law: abs(x) * sign(x) ≡ x — for finite numeric x', () => {
-    fc.assert(
+  test('law: abs(x) * sign(x) ≡ x — for finite numeric x', async () => {
+    await fc.assert(
       fc.property(finiteNonzeroNum, (x) => {
         const a = numeric(out(call('abs', [x])));
         const s = numeric(out(call('sign', [x])));

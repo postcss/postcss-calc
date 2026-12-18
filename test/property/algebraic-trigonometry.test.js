@@ -8,7 +8,7 @@
 // zero divisors) are filtered out per-law because most laws require finite
 // non-degenerate values.
 import { describe, test } from 'node:test';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { call, num } from '../../src/lib/node.js';
 import { numeric } from '../helpers/numeric.js';
 import { NUM_RUNS, outAst as out } from '../helpers/laws.js';
@@ -67,8 +67,8 @@ describe('trigonometric function laws', () => {
       throw new Error('atan(1) ≠ calc(45deg)');
   });
 
-  test('law: sin² + cos² ≡ 1 over a finite range (away from asymptotes)', () => {
-    fc.assert(
+  test('law: sin² + cos² ≡ 1 over a finite range (away from asymptotes)', async () => {
+    await fc.assert(
       fc.property(finiteFloat, (x) => {
         const s = numeric(out(call('sin', [num(x)])));
         const c = numeric(out(call('cos', [num(x)])));
@@ -78,7 +78,7 @@ describe('trigonometric function laws', () => {
     );
   });
 
-  test('law: asin(sin(x)) ≡ x for x ∈ [-π/2 + 0.05, π/2 − 0.05]', () => {
+  test('law: asin(sin(x)) ≡ x for x ∈ [-π/2 + 0.05, π/2 − 0.05]', async () => {
     // Inset slightly from the boundary: asin's derivative blows up at ±1
     // (slope of asin is 1/sqrt(1−x²)), so x within 0.05 rad of ±π/2 is the
     // domain where round-trip through the precision-10 serializer drifts
@@ -88,7 +88,7 @@ describe('trigonometric function laws', () => {
       max: Math.fround(Math.PI / 2 - 0.05),
       noNaN: true,
     });
-    fc.assert(
+    await fc.assert(
       fc.property(principalRange, (x) => {
         const s = numeric(out(call('sin', [num(x)])));
         const aDeg = numeric(out(call('asin', [num(s)])));
@@ -99,8 +99,8 @@ describe('trigonometric function laws', () => {
     );
   });
 
-  test('law: atan2(sin(θ), cos(θ)) ≡ θ (in degrees) for θ ∈ (-180, 180]', () => {
-    fc.assert(
+  test('law: atan2(sin(θ), cos(θ)) ≡ θ (in degrees) for θ ∈ (-180, 180]', async () => {
+    await fc.assert(
       fc.property(fc.float({ min: -179, max: 180, noNaN: true }), (degRaw) => {
         const theta = (degRaw * Math.PI) / 180;
         const s = numeric(out(call('sin', [num(theta)])));
@@ -112,8 +112,8 @@ describe('trigonometric function laws', () => {
     );
   });
 
-  test('law: atan2 only depends on the ratio — atan2(k·y, k·x) ≡ atan2(y, x), k > 0', () => {
-    fc.assert(
+  test('law: atan2 only depends on the ratio — atan2(k·y, k·x) ≡ atan2(y, x), k > 0', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -100, max: 100 }),
         fc.integer({ min: -100, max: 100 }),

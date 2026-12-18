@@ -4,7 +4,7 @@
 // to what the string reducer gives for the edited text.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { tokenize } from '@csstools/css-tokenizer';
 import reduceCalc from 'postcss-calc/reduce';
 import reduceTokens from 'postcss-calc/reduce-tokens';
@@ -15,8 +15,8 @@ import { applyReplacements, raw } from '../helpers/reduce-list.js';
 const prefixArb = fc.constantFrom('a', 'bb', 'ccc', 'dddd', 'x\\61 y');
 
 describe('reduceTokens: edited token lists', () => {
-  test('replacing an earlier token matches reduceCalc on the edited text', () => {
-    fc.assert(
+  test('replacing an earlier token matches reduceCalc on the edited text', async () => {
+    await fc.assert(
       fc.property(
         prefixArb,
         prefixArb,

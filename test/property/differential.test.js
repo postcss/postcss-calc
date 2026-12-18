@@ -7,7 +7,7 @@
 // remaining disagreement is a real semantic divergence worth reviewing.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { calc as csstoolsCalc } from '@csstools/css-calc';
 import { TokenType, tokenize } from '@csstools/css-tokenizer';
 import { parse } from '../../src/lib/parser.js';
@@ -156,8 +156,8 @@ function checkAgreementLoose(input) {
   }
   return canonicalizeLoose(ours) === canonicalTheirs;
 }
-test('differential: our simplifier agrees with csstools (canonicalized)', () => {
-  fc.assert(fc.property(inputArb, checkAgreement), { numRuns: NUM_RUNS });
+test('differential: our simplifier agrees with csstools (canonicalized)', async () => {
+  await fc.assert(fc.property(inputArb, checkAgreement), { numRuns: NUM_RUNS });
 });
 test('differential: small division chains retain comparison precision', () => {
   assert.equal(
@@ -165,8 +165,8 @@ test('differential: small division chains retain comparison precision', () => {
     true
   );
 });
-test('differential: trig/exp Calls (flat, no composition) agree with csstools', () => {
-  fc.assert(fc.property(trigExpInputArb, checkAgreementLoose), {
+test('differential: trig/exp Calls (flat, no composition) agree with csstools', async () => {
+  await fc.assert(fc.property(trigExpInputArb, checkAgreementLoose), {
     numRuns: NUM_RUNS,
   });
 });

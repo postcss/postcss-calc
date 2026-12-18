@@ -8,7 +8,7 @@
 // zero divisors) are filtered out per-law because most laws require finite
 // non-degenerate values.
 import { describe, test } from 'node:test';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { call, num, ident } from '../../src/lib/node.js';
 import { numeric } from '../helpers/numeric.js';
 import { NUM_RUNS, outAst as out } from '../helpers/laws.js';
@@ -35,8 +35,8 @@ test('law: round is idempotent on the same step — round(round(x, B), B) ≡ ro
 });
 
 describe('round() laws', () => {
-  test('law: round monotone in strategy — up ≥ nearest ≥ down', () => {
-    fc.assert(
+  test('law: round monotone in strategy — up ≥ nearest ≥ down', async () => {
+    await fc.assert(
       fc.property(finiteNum, positiveNum, (x, b) => {
         const up = evalRound('up', x, b);
         const nearest = evalRound('nearest', x, b);
@@ -47,8 +47,8 @@ describe('round() laws', () => {
     );
   });
 
-  test('law: round to-zero ∈ {up, down} and minimizes |result|', () => {
-    fc.assert(
+  test('law: round to-zero ∈ {up, down} and minimizes |result|', async () => {
+    await fc.assert(
       fc.property(finiteNum, positiveNum, (x, b) => {
         const up = evalRound('up', x, b);
         const down = evalRound('down', x, b);
@@ -78,8 +78,8 @@ describe('round() laws', () => {
     });
   });
 
-  test('law: nearest minimizes |result − x| (with tie → upper)', () => {
-    fc.assert(
+  test('law: nearest minimizes |result − x| (with tie → upper)', async () => {
+    await fc.assert(
       fc.property(finiteNum, positiveNum, (x, b) => {
         const up = evalRound('up', x, b);
         const down = evalRound('down', x, b);

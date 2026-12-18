@@ -3,7 +3,7 @@
 // sums is our explicit semantic contract.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { tokenize } from '@csstools/css-tokenizer';
 import { parse } from '../../src/lib/parser.js';
 import { simplify } from '../../src/lib/simplify.js';
@@ -29,8 +29,8 @@ const signedGroupArb = fc
   .map(([source, wrap]) => wrap(source));
 
 describe('opaque CSS math properties', () => {
-  test('property: reduceCalc output re-parses and reducing it again changes nothing', () => {
-    fc.assert(
+  test('property: reduceCalc output re-parses and reducing it again changes nothing', async () => {
+    await fc.assert(
       fc.property(fc.oneof(cssMathSourceArb, signedGroupArb), (input) => {
         const once = reduceCalc(input);
         const tokens = tokenize({ css: once });
@@ -41,8 +41,8 @@ describe('opaque CSS math properties', () => {
     );
   });
 
-  test('property: bounded CSS math grammar parses and round-trips', () => {
-    fc.assert(
+  test('property: bounded CSS math grammar parses and round-trips', async () => {
+    await fc.assert(
       fc.property(cssMathSourceArb, (input) => {
         const tokens = tokenize({ css: input });
         const output = serialize(simplify(parse(tokens, 0, tokens.length)));
@@ -56,8 +56,8 @@ describe('opaque CSS math properties', () => {
     );
   });
 
-  test('property: opaque grouped sums never distribute a negative sign', () => {
-    fc.assert(
+  test('property: opaque grouped sums never distribute a negative sign', async () => {
+    await fc.assert(
       fc.property(opaqueGroupedCalcArb, ({ input, expected }) => {
         assert.equal(out(input), expected);
       }),

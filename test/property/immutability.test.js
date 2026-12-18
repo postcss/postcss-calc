@@ -5,7 +5,7 @@
 // would otherwise corrupt a shared subtree silently.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { analyze } from '../../src/lib/analyze.js';
 import { simplify } from '../../src/lib/simplify.js';
 import { serialize } from '../../src/lib/serialize.js';
@@ -44,8 +44,8 @@ function assertStagesDoNotMutate(make) {
   }
 }
 
-test('property: post-parse stages never write to parsed source trees', () => {
-  fc.assert(
+test('property: post-parse stages never write to parsed source trees', async () => {
+  await fc.assert(
     fc.property(
       fc.oneof(
         cssMathSourceArb,
@@ -60,8 +60,8 @@ test('property: post-parse stages never write to parsed source trees', () => {
   );
 });
 
-test('property: post-parse stages never write to canonical ASTs', () => {
-  fc.assert(
+test('property: post-parse stages never write to canonical ASTs', async () => {
+  await fc.assert(
     fc.property(astArbWithDegenerate(4), (ast) => {
       assertStagesDoNotMutate(() => structuredClone(ast));
     }),

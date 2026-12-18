@@ -4,7 +4,7 @@
 // arithmetic of block matching, which a range does not start at 0.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { tokenize } from '@csstools/css-tokenizer';
 import reduceCalc from 'postcss-calc/reduce';
 import { createReducer } from 'postcss-calc/reduce-tokens';
@@ -22,8 +22,8 @@ function contentTokens(css) {
 }
 
 describe('createReducer: sub-range of a token list', () => {
-  test('reducing [start, end) matches reducing the joined text of that range', () => {
-    fc.assert(
+  test('reducing [start, end) matches reducing the joined text of that range', async () => {
+    await fc.assert(
       fc.property(
         sideArb,
         cssMathSourceArb,
