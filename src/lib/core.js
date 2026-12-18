@@ -6,7 +6,8 @@ import { ParseError, positionedError } from './parser/state.js';
 import { simplify } from './simplify.js';
 import { analyze } from './analyze.js';
 import { printResult } from './serialize.js';
-import { firstCharOf, lastCharBefore } from './serialize/fuse.js';
+import { Writer } from './serialize/writer.js';
+import { firstCharOf, lastTextBefore } from './serialize/fuse.js';
 import { closerAt, matchBlocks } from './blocks.js';
 import { assertDepth } from './limits.js';
 import { hasMathFunctionToken, mathFunctionAt } from './functions.js';
@@ -17,17 +18,15 @@ import { joinTokens, offsetLookup } from './offsets.js';
 /** @typedef {import('@csstools/css-tokenizer').CSSToken} CSSToken */
 /** @typedef {import('./blocks.js').Blocks} Blocks */
 /** @typedef {import('./functions.js').MathFunction} MathFunction */
-/** @typedef {import('./serialize/sink.js').Sink} Sink */
 
 /**
- * Where `reduceTokenList` gets its sinks and sends its results. The printer
- * writes into the sink that `createSink` makes for the candidate
- * `[start, end)`, and `emit` receives each changed range with its sink.
+ * Where `reduceTokenList` sends its results. `emit` is also called when the
+ * output is the same as the source text. Set `record` to get tokens as well as
+ * text.
  *
- * @template {Sink} S
  * @typedef {object} ReplacementTarget
- * @property {(start: number, end: number) => S} createSink
- * @property {(start: number, end: number, printed: S) => void} emit
+ * @property {boolean} record
+ * @property {(start: number, end: number, printed: Writer) => void} emit
  */
 
 /**
@@ -84,50 +83,24 @@ function compileCandidate(tokens, blocks, start, end, lookup, options) {
 }
 
 /**
- * Print a compiled candidate into `sink`. A throw from the printer is reported
- * and yields no replacement.
+ * Print a compiled candidate into `writer`. A throw from the printer is
+ * reported and yields no replacement.
  *
- * @template {Sink} S
  * @param {ReturnType<typeof compileCandidate>} compiled
- * @param {S} sink
+ * @param {Writer} writer
  * @param {ReduceDiagnostics} diagnostics
  * @param {CSSToken[]} tokens
  * @param {number} start
  * @param {number} end
- * @return {S | undefined}
+ * @return {boolean} Whether anything was printed.
  */
-function printCandidate(compiled, sink, diagnostics, tokens, start, end) {
+function printCandidate(compiled, writer, diagnostics, tokens, start, end) {
   try {
-    return printResult(compiled.result, compiled.printOptions, sink)
-      ? sink
-      : undefined;
+    return printResult(compiled.result, compiled.printOptions, writer);
   } catch (error) {
     diagnostics.onParseError?.(asError(error), joinTokens(tokens, start, end));
-    return undefined;
+    return false;
   }
-}
-
-/**
- * The printed replacement for `tokens[from, to)`, with a space on each side
- * where it would otherwise merge into the token beside it, as in
- * `calc(1px + 1px)b` becoming `2pxb`.
- *
- * The neighbours are the tokens just outside the range, skipping EOF tokens,
- * because the replacement is spliced in between them.
- *
- * @template {Sink} S
- * @param {S} printed
- * @param {CSSToken[]} tokens
- * @param {number} from
- * @param {number} to
- * @return {S}
- */
-function fitted(printed, tokens, from, to) {
-  printed.fit(
-    lastCharBefore(tokens, from),
-    firstCharOf(tokens, to, tokens.length)
-  );
-  return printed;
 }
 
 /**
@@ -143,11 +116,10 @@ function fitted(printed, tokens, from, to) {
  * source offsets (`token[2]`, `token[3]`), so the list may have been edited
  * since it was tokenized. Emitted indices are indices into `tokens`.
  *
- * @template {Sink} S
  * @param {CSSToken[]} tokens
  * @param {ResolvedReduceCalcOptions} options Shared by every call; never changed.
  * @param {ReduceDiagnostics} diagnostics Warnings and parse errors for this call.
- * @param {ReplacementTarget<S>} target
+ * @param {ReplacementTarget} target
  * @param {number} start
  * @param {number} end
  * @param {string} [source] The joined text of the range, when the caller already has it.
@@ -203,9 +175,10 @@ function reduceTokenList(
       );
     }
     if (compiled !== undefined) {
+      const writer = new Writer(lastTextBefore(tokens, i), target.record);
       const printed = printCandidate(
         compiled,
-        target.createSink(i, candidateEnd),
+        writer,
         diagnostics,
         tokens,
         i,
@@ -215,8 +188,9 @@ function reduceTokenList(
         wholeText ??= joinTokens(tokens, start, end);
         diagnostics.onWarn?.('Could not reduce expression: ' + wholeText);
       }
-      if (printed !== undefined) {
-        target.emit(i, candidateEnd, fitted(printed, tokens, i, candidateEnd));
+      if (printed) {
+        writer.space(firstCharOf(tokens, candidateEnd, tokens.length));
+        target.emit(i, candidateEnd, writer);
       }
     }
     // A supported function is one candidate, so its nested calls are skipped.

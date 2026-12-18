@@ -2,7 +2,7 @@ export type Node = import('../node.js').Node;
 export type Num = import('../node.js').Num;
 export type Dim = import('../node.js').Dim;
 export type SerializeSession = {
-    out: import('./sink.js').Sink;
+    out: import('./writer.js').Writer;
     precision: number | false;
     scalarPolicy: 'standard' | 'unwrap-all';
 };
@@ -11,7 +11,7 @@ export type SerializeSession = {
  * @typedef {import('../node.js').Num} Num
  * @typedef {import('../node.js').Dim} Dim
  * @typedef {object} SerializeSession
- * @property {import('./sink.js').Sink} out
+ * @property {import('./writer.js').Writer} out
  * @property {number | false} precision
  * @property {'standard' | 'unwrap-all'} scalarPolicy
  */

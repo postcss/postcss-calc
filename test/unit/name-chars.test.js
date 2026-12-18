@@ -35,3 +35,9 @@ describe('a replacement is separated from a neighbouring name character', () => 
     });
   }
 });
+
+describe('a replacement is separated from a neighbour on both sides', () => {
+  test('a dot before and a letter after the replacement', () => {
+    assert.equal(reduceCalc('.calc(1px + 1px)b', unwrap), '. 2px b');
+  });
+});

@@ -2,6 +2,31 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## Unreleased
+
+### Bug fixes
+
+- Fixed broken output when a unit ends in a CSS character escape. For example,
+  `60rc\68` is another way to write `60rch`, because `\68` stands for `h`:
+
+  ```css
+  /* Input */
+  width: calc(var(--gap) + 60rc\68);
+
+  /* Before: browsers ignore the declaration */
+  width: calc(60rc\68 + var(--gap));
+
+  /* Now */
+  width: calc(60rc\68  + var(--gap));
+  ```
+
+  The double space is intentional. CSS treats the first space as the end of the
+  escape, so a second one is needed before the `+`. Units written without
+  escapes, such as `60rch`, were never affected.
+
+- `postcss-calc/reduce-tokens` has the same fix. The last token of a replacement
+  can now include the space that ends its escape.
+
 ## 11.3.0 (2026-11-14)
 
 ### Features

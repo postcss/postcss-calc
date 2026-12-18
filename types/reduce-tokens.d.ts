@@ -40,9 +40,10 @@ declare function createReducer(opts?: ReduceCalcOptions): TokenReducer;
  *
  * Replacement indices are indices into `tokens`. A range reads as the list it
  * names would, with one exception: the token on each side of a replacement is
- * read even when it lies outside the range, because a replacement that would
- * fuse with it starts or ends with a whitespace token. EOF tokens in the list
- * are skipped.
+ * read even when it lies outside the range. If the replacement would merge with
+ * that token, it starts or ends with a whitespace token. If its last token ends
+ * in a hex escape, a space may also be added to that token's text to end the
+ * escape (`1\70` becomes `1\70 `). EOF tokens in the list are skipped.
  *
  * The offsets of a replacement's tokens locate them in the replacement's own
  * text, counting from 0. An empty or inverted range has no replacements.

@@ -35,6 +35,8 @@ const edgeTermArb = fc.constantFrom(
   '1e21px',
   '1e-7',
   '2\\70 x',
+  '3\\70',
+  '3\\70 ',
   '3foo',
   '10%',
   'pi',
@@ -102,7 +104,8 @@ const touchingContextArb = fc.constantFrom(
   '$.5',
   '%$',
   '+$',
-  '$$'
+  '$$',
+  '$ b'
 );
 // One or more functions inside surrounding text, such as a declaration value.
 const edgeSourceArb = fc
@@ -128,6 +131,16 @@ function assertPrintersAgree(source, options) {
   assert.deepEqual(tokenShapes(edited), tokenShapes(tokenize({ css: output })));
 }
 
+function assertReplacementsReadBack(source, options) {
+  const replacements = reduceTokens(tokenize({ css: source }), options);
+  for (const { tokens } of replacements) {
+    const expected = tokenize({ css: raw(tokens) }).filter(
+      (token) => token[0] !== TokenType.EOF
+    );
+    assert.deepEqual(tokens, expected);
+  }
+}
+
 describe('string and token printers', () => {
   test('the edited token list has the tokens of the string reducer output', async () => {
     await fc.assert(
@@ -151,14 +164,38 @@ describe('string and token printers', () => {
     await fc.assert(
       fc.property(
         touchingContextArb,
-        fc.oneof(edgeFunctionArb, cssMathSourceArb),
-        (context, math) =>
+        fc.array(fc.oneof(edgeFunctionArb, cssMathSourceArb), {
+          minLength: 2,
+          maxLength: 2,
+        }),
+        (context, functions) => {
+          // Each `$` gets its own function, so `$$` can join two different ones.
+          let index = 0;
           assertPrintersAgree(
-            context.replaceAll('$', () => math),
+            context.replaceAll('$', () => functions[index++]),
             {
               unwrapSingleValue: true,
             }
+          );
+        }
+      ),
+      { numRuns: NUM_RUNS }
+    );
+  });
+});
+
+describe('each replacement reads back as its own tokens, offsets included', () => {
+  test('edge terms, escapes and touching neighbours', async () => {
+    await fc.assert(
+      fc.property(
+        fc.oneof(
+          edgeSourceArb,
+          touchingContextArb.map((context) =>
+            context.replaceAll('$', 'calc(1px + 1px)')
           )
+        ),
+        optionsArb,
+        assertReplacementsReadBack
       ),
       { numRuns: NUM_RUNS }
     );

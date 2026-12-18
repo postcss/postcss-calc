@@ -23,6 +23,13 @@ const cases = [
   ['a percent sign after the replaced function', 'foo(calc(1px + 1px)%)'],
   ['an escape after the replaced function', 'foo(calc(1px + 1px)\\62)'],
   ['a plus sign before the replaced function', '+calc(50%)'],
+  ['an escape with a touching neighbour', String.raw`foo(calc(1\70)b)`],
+  [
+    'an escape ended by a space, with a touching neighbour',
+    String.raw`foo(calc(1\70 )b)`,
+  ],
+  ['an escape with existing whitespace after it', String.raw`calc(1\70) b`],
+  ['an escape before an operator', String.raw`calc(var(--a) + 1\70)`],
 ];
 
 describe('reduceTokens: the edited list reads back as its own tokens', () => {
@@ -136,6 +143,102 @@ describe('reduceTokens: EOF tokens inside the list', () => {
     assert.deepEqual(
       replacement.tokens.map((token) => token[1]),
       [' ', '2px']
+    );
+  });
+});
+
+// CSS treats one whitespace character after a hex escape as part of the escape.
+// A replacement that ends in an escape therefore needs two spaces before a token
+// it would merge with: one to end the escape and one to separate the tokens.
+describe('reduceCalc: a hex escape keeps its neighbour apart', () => {
+  const escapeCases = [
+    [
+      'a touching neighbour after an escape',
+      String.raw`foo(calc(1\70)b)`,
+      String.raw`foo(1\70  b)`,
+      unwrap,
+    ],
+    [
+      'an escape already ended by a space',
+      String.raw`foo(calc(1\70 )b)`,
+      String.raw`foo(1\70  b)`,
+      unwrap,
+    ],
+    [
+      'existing whitespace after an escape',
+      String.raw`calc(1\70) b`,
+      String.raw`1\70  b`,
+      unwrap,
+    ],
+    [
+      'an escape before an operator, with default options',
+      String.raw`calc(var(--a) + 1\70)`,
+      String.raw`calc(1\70  + var(--a))`,
+      {},
+    ],
+    [
+      'a six-digit escape',
+      String.raw`foo(calc(1\000070)b)`,
+      String.raw`foo(1\000070  b)`,
+      unwrap,
+    ],
+    [
+      'an escaped backslash before digits is not a hex escape',
+      String.raw`foo(calc(1p\\70)b)`,
+      String.raw`foo(1p\\70 b)`,
+      unwrap,
+    ],
+  ];
+  for (const [name, value, expected, options] of escapeCases) {
+    test(name, () => {
+      const errors = [];
+      const reduce = (css) =>
+        reduceCalc(css, { ...options, onParseError: (e) => errors.push(e) });
+      assert.equal(reduce(value), expected);
+      assert.equal(reduce(expected), expected);
+      assert.deepEqual(errors, []);
+    });
+  }
+});
+
+describe('reduceTokens: a replacement after an escape in a joined list', () => {
+  test('the escape gets a space of its own, and the replacement two spaces', () => {
+    // `\70` is the identifier `p`. The first space only ends the escape, so a
+    // second one is needed to keep `2px` a separate token.
+    const tokens = join(String.raw`\70`, 'calc(1px + 1px)');
+    const [replacement] = reduceTokens(tokens, unwrap);
+    assert.deepEqual(
+      replacement.tokens.map((token) => token[1]),
+      ['  ', '2px']
+    );
+  });
+});
+
+describe('reduceTokens: a joined list gets one separator per fusing side', () => {
+  test('a digit before the replacement is separated from it', () => {
+    const tokens = join('7', 'calc(1px + 1px)');
+    const [replacement] = reduceTokens(tokens, unwrap);
+    assert.deepEqual(
+      replacement.tokens.map((token) => token[1]),
+      [' ', '2px']
+    );
+  });
+
+  test('a hyphen before the replacement is separated from it', () => {
+    const tokens = join('x-', 'calc(1px + 1px)');
+    const [replacement] = reduceTokens(tokens, unwrap);
+    assert.deepEqual(
+      replacement.tokens.map((token) => token[1]),
+      [' ', '2px']
+    );
+  });
+
+  test('a separator on each side when both neighbours would fuse', () => {
+    const tokens = join('7', 'calc(1px + 1px)', 'b');
+    const [replacement] = reduceTokens(tokens, unwrap);
+    assert.deepEqual(
+      replacement.tokens.map((token) => token[1]),
+      [' ', '2px', ' ']
     );
   });
 });

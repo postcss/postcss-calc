@@ -1,3 +1,4 @@
+import { Writer } from './serialize/writer.js';
 export type Node = import('./node.js').Node;
 export type Sum = import('./node.js').Sum;
 export type Product = import('./node.js').Product;
@@ -32,7 +33,7 @@ declare function serialize(node: Node, opts?: SerializeOptions): string;
  *
  * @param {{tree: Node, status: 'resolved' | 'unresolved', rootName: string, rootSpelling: string, calculation?: boolean}} result
  * @param {SerializeOptions} opts
- * @param {import('./serialize/sink.js').Sink} out
+ * @param {Writer} out
  * @return {boolean} Whether anything was printed.
  */
 declare function printResult(result: {
@@ -41,7 +42,7 @@ declare function printResult(result: {
     rootName: string;
     rootSpelling: string;
     calculation?: boolean;
-}, opts: SerializeOptions, out: import('./serialize/sink.js').Sink): boolean;
+}, opts: SerializeOptions, out: Writer): boolean;
 /**
  * Returns `undefined` for an unresolved root that is not a calculation and
  * does not match its own name: the caller keeps the source text as it is.

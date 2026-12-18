@@ -7,7 +7,7 @@
  * @typedef {import('../node.js').Num} Num
  * @typedef {import('../node.js').Dim} Dim
  * @typedef {object} SerializeSession
- * @property {import('./sink.js').Sink} out
+ * @property {import('./writer.js').Writer} out
  * @property {number | false} precision
  * @property {'standard' | 'unwrap-all'} scalarPolicy
  */

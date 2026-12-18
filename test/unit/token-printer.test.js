@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { TokenType, tokenize } from '@csstools/css-tokenizer';
 import reduceCalc from 'postcss-calc/reduce';
 import reduceTokens from 'postcss-calc/reduce-tokens';
-import { decodeIdentifier } from '../../src/lib/serialize/sink.js';
+import { decodeIdentifier } from '../../src/lib/serialize/token-values.js';
 
 // Expressions whose printed output exercises each emitter: signed numbers,
 // negative zero, degenerate keywords, opaque groups, wrappers and escapes.
