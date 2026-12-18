@@ -3,331 +3,260 @@
 [![NPM Version][npm-img]][npm-url]
 [![Support Chat][git-img]][git-url]
 
-[PostCSS Calc] lets you reduce `calc()` references whenever it's possible.
-When an expression mixes units that cannot be combined exactly (such as `px`
-and `em`), or contains values only known at runtime (such as `var()`), the
-unresolved part is left for the browser's [CSS Values 4][css-values-4]
-implementation.
+[PostCSS Calc] is a [PostCSS] plugin that does the math in your CSS at build
+time. It simplifies `calc()` and other math functions such as `min()`, `max()`,
+`clamp()` and `round()`, and leaves anything only the browser can work out, such
+as `var()` or `100% - 2rem`.
+
+```css
+/* Input */
+.card {
+  width: calc(100% / 4);
+  padding: calc(1rem + 0.5rem);
+  height: calc(100vh - (4rem + 2rem));
+  margin-top: calc(2 * var(--gap));
+}
+
+/* Output */
+.card {
+  width: calc(25%);
+  padding: calc(1.5rem);
+  height: calc(100vh - 6rem);
+  margin-top: calc(2 * var(--gap));
+}
+```
 
 ## Installation
 
 ```bash
-npm install postcss-calc
+npm install --save-dev postcss postcss-calc
 ```
 
-## PostCSS usage
+## Usage
+
+Add the plugin to your `postcss.config.mjs`:
 
 ```js
-// dependencies
-var fs = require('fs');
-var postcss = require('postcss');
-var calc = require('postcss-calc');
+import calc from 'postcss-calc';
 
-// css to be processed
-var css = fs.readFileSync('input.css', 'utf8');
-
-// process css
-var output = postcss().use(calc()).process(css).css;
+export default {
+  plugins: [calc()],
+};
 ```
 
-Using this `input.css`:
+Or call it from JavaScript:
+
+```js
+import postcss from 'postcss';
+import calc from 'postcss-calc';
+
+const result = await postcss([calc()]).process(css, { from: 'input.css' });
+console.log(result.css);
+```
+
+## What to expect
+
+**Why is there still a `calc()` around a single value?** Browsers treat
+`calc(-5px)` and `-5px` differently. With `padding: calc(-5px)` the padding
+becomes `0`, but `padding: -5px` is invalid and the browser ignores it. Keeping
+`calc()` means your styles behave as you wrote them. To get bare values, use
+[`unwrapSingleValue`](#unwrapsinglevalue).
+
+**Why was my `calc()` not reduced?** Usually for one of these reasons:
+
+- It mixes units that depend on the page, such as `calc(100% - 2rem)`, or uses
+  `var()`.
+- The result would have to be rounded. `calc(100% / 3)` stays as it is, because
+  `33.33333%` is not quite a third. See [`precision`](#precision).
+- It is not valid CSS. `+` and `-` need a space on both sides, so
+  `calc(2px+3px)` is left alone and you get a warning.
+
+**Why did the order change?** Plain values are written before variables, so
+`calc(var(--gap) + 10px)` becomes `calc(10px + var(--gap))`. The result is the
+same.
+
+## Options
+
+Pass options to the plugin:
+
+```js
+calc({ precision: 10, mediaQueries: true });
+```
+
+| Option                                            | Default | What it does                                  |
+| ------------------------------------------------- | ------- | --------------------------------------------- |
+| [`precision`](#precision)                         | `5`     | How precisely to write decimal numbers        |
+| [`unwrapSingleValue`](#unwrapsinglevalue)         | `false` | Write `32px` instead of `calc(32px)`          |
+| [`mediaQueries`](#mediaqueries)                   | `false` | Also reduce math in at-rules such as `@media` |
+| [`selectors`](#selectors)                         | `false` | Also reduce math in selectors                 |
+| [`warnWhenCannotResolve`](#warnwhencannotresolve) | `false` | Warn when the result is not a single value    |
+| [`onParseError`](#onparseerror)                   | –       | Handle invalid expressions yourself           |
+
+### `precision`
+
+The number of decimals to keep. For values below 1, it is the number of
+significant digits, so `.0123456px` becomes `.012346px`.
+
+Divisions and unit conversions are only worked out when the result is exact at
+this precision. Set it to `false` to turn off rounding and always work them out:
 
 ```css
-h1 {
-  font-size: calc(16px * 2);
-  height: calc(100px - 2em);
-  width: calc(2 * var(--base-width));
-  margin-bottom: calc(16px * 1.5);
+/* Input */
+width: calc(100% / 3);
+
+/* Default */
+width: calc(100% / 3);
+
+/* precision: false */
+width: calc(33.333333333333336%);
+```
+
+### `unwrapSingleValue`
+
+Removes `calc()` when the result is a single value:
+
+```css
+/* Input */
+width: calc(16px * 2);
+
+/* Default */
+width: calc(32px);
+
+/* unwrapSingleValue: true */
+width: 32px;
+```
+
+Be careful with results that are out of range for a property, such as a negative
+`padding`, or that are not whole numbers where CSS expects one, such as
+`z-index`. Browsers correct these inside `calc()`, but ignore them as bare values.
+
+### `mediaQueries`
+
+Reduces math in the conditions of at-rules such as `@media`:
+
+```css
+/* Input */
+@media (min-width: calc(768px + 1px)) {
+}
+
+/* mediaQueries: true */
+@media (min-width: calc(769px)) {
 }
 ```
 
-you will get:
+Add `unwrapSingleValue: true` to get `(min-width: 769px)`.
+
+### `selectors`
+
+Reduces math in selectors. Selectors cannot contain `calc()`, so single values
+are always written without it:
 
 ```css
-h1 {
-  font-size: calc(32px);
-  height: calc(100px - 2em);
-  width: calc(2 * var(--base-width));
-  margin-bottom: calc(24px);
+/* Input */
+li:nth-child(calc(1 + 2)) {
+}
+
+/* selectors: true */
+li:nth-child(3) {
 }
 ```
 
-Checkout [tests] for more examples.
+### `warnWhenCannotResolve`
 
-## Use the reducer without PostCSS
+Adds a PostCSS warning for each value that cannot be reduced to a single value,
+such as `calc(100% - var(--gap))`.
 
-For a single CSS component-value string, import the dedicated reducer entry
-point. It reduces `calc()` and the supported CSS math functions it finds while
-leaving all other text untouched.
+### `onParseError`
 
-```js
-import reduceCalc from 'postcss-calc/reduce';
-
-reduceCalc('calc(1in + 10px)');
-// => 'calc(106px)'
-
-reduceCalc('min(50px, calc(2 * 40px))');
-// => 'calc(50px)'
-```
-
-It accepts `precision`, `unwrapSingleValue`, `warnWhenCannotResolve`,
-`onParseError`, and `onWarn`:
+By default, an expression that cannot be parsed is left unchanged and reported
+as a PostCSS warning. Pass a function to handle it yourself, for example to make
+the build fail:
 
 ```js
-const result = reduceCalc('calc(100% + var(--gap))', {
-  precision: false,
-  warnWhenCannotResolve: true,
-  onWarn: console.warn,
+calc({
   onParseError(error, input) {
-    console.error(`Invalid calculation: ${input}`, error);
+    throw error;
   },
 });
 ```
 
-Unlike the PostCSS plugin, the standalone reducer does not show warnings
-by default; provide `onParseError` and/or `onWarn` if you want diagnostics.
+## Upgrading from version 10
 
-### Reduce a token list (experimental)
+Version 11 follows the [CSS Values 4][css-values-4] specification more closely,
+so some output is different:
 
-> **Experimental:** this API may change in a minor release.
+| Input                          | Output in version 11      | Why                                                              |
+| ------------------------------ | ------------------------- | ---------------------------------------------------------------- |
+| `calc(2px+3px)`                | unchanged, with a warning | `+` and `-` need spaces around them                              |
+| `calc(var(--gap) + 10px)`      | `calc(10px + var(--gap))` | Plain values come first                                          |
+| `calc(0.5 * (100vw - 10px))`   | `calc(50vw - 5px)`        | Multiplication is applied inside parentheses                     |
+| `calc(43 + pi)`                | `calc(46.14159)`          | `pi` and `e` are replaced by their values                        |
+| `calc(2px*var(--x))`           | `calc(2px * var(--x))`    | Operators are written with spaces                                |
+| `calc(2PX * 1)`                | `calc(2px)`               | Units are written in lowercase                                   |
+| `calc(500px/0)`                | `calc(infinity * 1px)`    | Dividing by zero is valid CSS, not an error                      |
+| `calc(100px - (100px - 100%))` | `calc(0px + 100%)`        | The `0px` [keeps the type][wpt-calc-serialization] of the result |
 
-`postcss-calc/reduce-tokens` reduces a list of `@csstools/css-tokenizer`
-tokens directly, without converting to a string. It returns ordered,
-non-overlapping `{ start, end, tokens }` replacements for
-`tokens.slice(start, end)` and does not modify the list. Apply them from last
-to first:
+## Use without PostCSS
+
+`postcss-calc/reduce` reduces the math functions in a single CSS value and leaves
+the rest of the text alone:
+
+```js
+import reduceCalc from 'postcss-calc/reduce';
+
+reduceCalc('calc(1in + 10px)'); // 'calc(106px)'
+reduceCalc('0 calc(2 * 4px)', { unwrapSingleValue: true }); // '0 8px'
+```
+
+It accepts `precision`, `unwrapSingleValue`, `warnWhenCannotResolve` and
+`onParseError`, which work as in the plugin. It never prints warnings itself: to
+see problems, pass `onParseError(error, input)`, or `onWarn(message)` together
+with `warnWhenCannotResolve`.
+
+`unwrapSingleNegativeNumber` still works as a deprecated alias for
+`unwrapSingleValue`.
+
+### Reduce a list of tokens (experimental)
+
+This is for authors of CSS tools that already use `@csstools/css-tokenizer`. The
+API may change in a minor release.
+
+`postcss-calc/reduce-tokens` takes a list of tokens and returns the replacements
+to make, without changing the list. Apply them from last to first:
 
 ```js
 import { tokenize } from '@csstools/css-tokenizer';
-import reduceTokens from 'postcss-calc/reduce-tokens';
+import reduceTokens, {
+  hasPotentialMathFunction,
+} from 'postcss-calc/reduce-tokens';
 
-const tokens = tokenize({ css: 'calc(1px + 2px) 3px' });
-for (const { start, end, tokens: next } of reduceTokens(tokens).toReversed()) {
-  tokens.splice(start, end - start, ...next);
+const css = 'calc(1px + 2px) 3px';
+
+// A quick check that avoids tokenizing values with no math functions.
+if (hasPotentialMathFunction(css)) {
+  const tokens = tokenize({ css });
+  const replacements = reduceTokens(tokens);
+  for (const { start, end, tokens: next } of replacements.toReversed()) {
+    tokens.splice(start, end - start, ...next);
+  }
+  // tokens now spell 'calc(3px) 3px'
 }
-// tokens now spell 'calc(3px) 3px'
 ```
 
 `reduceTokens(tokens, options, start, end)` takes the same options as
-`reduceCalc`, plus an optional index range to reduce. Things to know:
+`reduceCalc`, and optionally the part of the list to reduce.
 
-- **Edited lists are fine.** Source offsets (`token[2]`, `token[3]`) are
-  ignored, but the type, raw text, and parsed value (`token[4]`) must agree:
-  if you change a token's text, replace it with a token `tokenize` produced
-  from the new text.
-- **Replacement offsets are local.** Replacement tokens are tokenized from the
-  replacement text alone, so their offsets count from 0 within that text, not
-  from their place in your list.
-- **Replacements may add whitespace.** When a replacement would fuse with the
-  token before or after it, it starts or ends with a whitespace token. For
-  example, with `unwrapSingleValue: true`, `calc(1px)a` becomes `1px a`
-  rather than the single token `1pxa`. The tokens checked are the ones
-  next to the replacement in `tokens`, even outside `start`/`end`, so splice
-  the replacements into the same list you passed.
-- **EOF tokens are ignored.** They never appear in a replacement and are
-  skipped when finding the token next to one.
-- **Diagnostics** passed to `onParseError` and `onWarn` use text built from
-  the current tokens.
-
-To skip tokenizing values that cannot contain a math function, check them
-first with `hasPotentialMathFunction(value)`. It may return `true` for a value
-with nothing to reduce, but never `false` for one that has something.
-
-```js
-import { hasPotentialMathFunction } from 'postcss-calc/reduce-tokens';
-
-if (hasPotentialMathFunction(value)) {
-  // tokenize and call reduceTokens
-}
-```
-
-### Standalone reducer options
-
-#### `unwrapSingleValue` (default: `false`)
-
-Serializes a fully resolved finite scalar result without calculation syntax.
-Keep the default for standard CSS so the browser can perform range clamping
-and integer rounding. Set it to `true` for a non-standard context that requires
-a bare value, such as a selector:
-
-```js
-reduceCalc('calc(5px - 10px)');
-// => 'calc(-5px)'
-
-reduceCalc('calc(5px - 10px)', { unwrapSingleValue: true });
-// => '-5px'
-
-reduceCalc('calc(1 / 2)', { unwrapSingleValue: true });
-// => '.5'
-```
-
-The published `unwrapSingleNegativeNumber` option is retained as a deprecated
-alias for `unwrapSingleValue`.
-
-### PostCSS plugin options
-
-These options apply when using the PostCSS plugin:
-
-```js
-postcss().use(calc({ precision: 10 }));
-```
-
-#### `precision` (default: `5`)
-
-Allows you to define the precision for decimal numbers. Set it to `false` to
-disable rounding and preserve full IEEE-754 floating-point precision (emitting
-the shortest round-tripping decimal representation).
-
-Values below 1 keep `precision` significant digits (`.0123456px` becomes
-`.012346px`), and larger values keep `precision` decimals. Divisions and unit
-conversions are folded only when the result is exact at the precision;
-otherwise they stay symbolic and everything around them is still simplified:
-
-```css
-.a {
-  width: calc(100% / 4);
-} /* calc(25%) */
-.b {
-  width: calc(100% / 3);
-} /* calc(100% / 3), not 33.33333% */
-.c {
-  width: calc(1cm + 1px);
-} /* calc(1cm + 1px) */
-.d {
-  width: calc(1px + 1pt);
-} /* calc(1.75pt) */
-```
-
-With `precision: false` nothing is rounded, so every division is folded.
-
-```js
-var out = postcss()
-  .use(calc({ precision: 10 }))
-  .process(css).css;
-```
-
-#### `unwrapSingleValue` (default: `false`)
-
-Serializes fully resolved finite scalar results without calculation syntax.
-This can discard browser-applied range clamping or integer rounding. Selectors
-enable it automatically because selectors cannot contain `calc()`.
-
-#### `warnWhenCannotResolve` (default: `false`)
-
-Adds warnings when calc() are not reduced to a single value.
-
-```js
-var out = postcss()
-  .use(calc({ warnWhenCannotResolve: true }))
-  .process(css).css;
-```
-
-#### `mediaQueries` (default: `false`)
-
-Allows calc() usage in media query parameters.
-
-```js
-var out = postcss()
-  .use(calc({ mediaQueries: true }))
-  .process(css).css;
-```
-
-Example:
-
-```css
-@media (min-width: calc(100px + 100px)) {
-  div {
-    width: 100px;
-  }
-}
-```
-
-With `mediaQueries: true`, this becomes:
-
-```css
-@media (min-width: calc(200px)) {
-  div {
-    width: 100px;
-  }
-}
-```
-
-Add `unwrapSingleValue: true` to get the bare value, `(min-width: 200px)`.
-
-#### `selectors` (default: `false`)
-
-Reduces `calc()` functions found in selectors. Selectors do not accept
-`calc()` functions, so the plugin replaces them with their reduced values, as
-if `unwrapSingleValue` were enabled.
-
-```js
-var out = postcss()
-  .use(calc({ selectors: true }))
-  .process(css).css;
-```
-
-Example:
-
-```css
-div:nth-child(calc(1 + 2)) {
-  width: 100px;
-}
-```
-
-With `selectors: true`, this becomes `div:nth-child(3)`.
-
-#### `onParseError`
-
-Callback invoked with the error and the input value when a `calc()` body fails
-to parse or simplify:
-
-```js
-postcss().use(
-  calc({
-    onParseError: (err, input) => {
-      throw err; // or log, route to a different channel, etc.
-    },
-  })
-);
-```
-
-When omitted, errors are reported via PostCSS `result.warn()` so the
-plugin never throws at the postcss level.
-
-### Behavior differences from the legacy parser
-
-The legacy [jison][jison]-generated parser was replaced by a hand-written
-Pratt parser whose simplifier follows [CSS Values 4][css-values-4]. Most
-inputs reduce to identical output; the differences are spec-aligned or
-canonical-form decisions:
-
-- **Strict whitespace (§10.1).** `calc(2px+3px)` is invalid CSS (binary
-  `+` / `-` require surrounding whitespace) and is preserved with a
-  warning instead of reduced.
-- **Canonical operand order.** Sums serialize numbers first, then
-  dimensions in first-seen order, then unresolved terms:
-  `calc(var(--foo) + 10px)` → `calc(10px + var(--foo))`.
-- **Zero buckets are kept.** `calc(100px - (100px - 100%))` →
-  `calc(0px + 100%)`, not `100%` — [WPT calc-serialization-002][wpt-calc-serialization]
-  requires the zero term because it carries the length-percentage type.
-- **Constant folding.** `calc(43 + pi)` now folds to `calc(46.14159)` (§10.7.1).
-  Previously `pi` / `e` stayed symbolic.
-- **Distributive multiplication.** `calc(0.5 * (100vw - 10px))` becomes
-  `calc(50vw - 5px)`.
-- **Unit case normalization.** `2PX` becomes `2px` (CSS units are case-
-  insensitive; lowercase is conventional).
-- **Spec-style spaced operators.** `2px*var(--x)` is serialized as
-  `2px * var(--x)`. The tokenizer is unaffected; only output spacing
-  differs.
-- **Division by zero / by a unit.** `calc(500px/0)` reduces to
-  `calc(infinity * 1px)` (§10.13) instead of throwing. Use `onParseError`
-  if you want validation behavior.
+- You can edit the list before passing it. To change a token, replace it with one
+  that `tokenize` produced, so that its text and parsed value agree.
+- Splice the replacements into the same list you passed. Spaces are added where a
+  replacement would otherwise merge with the token next to it: with
+  `unwrapSingleValue`, `calc(1px)a` becomes `1px a`, not `1pxa`.
+- Positions in the replacement tokens count from the start of each replacement,
+  not from the start of your CSS.
+- End-of-file tokens are skipped, and never appear in a replacement.
 
 [css-values-4]: https://www.w3.org/TR/css-values-4/
 [wpt-calc-serialization]: https://github.com/web-platform-tests/wpt/blob/master/css/css-values/calc-serialization-002.html
-[jison]: https://github.com/zaach/jison
-
----
 
 ## Related PostCSS plugins
 
@@ -370,4 +299,3 @@ Check performance changes with the benchmarks described in
 [PostCSS]: https://github.com/postcss
 [PostCSS Calc]: https://github.com/postcss/postcss-calc
 [PostCSS Custom Properties]: https://github.com/postcss/postcss-custom-properties
-[tests]: test/

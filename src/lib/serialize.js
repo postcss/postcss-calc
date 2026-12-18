@@ -5,7 +5,7 @@
 import { checkCalculationDepth } from './limits.js';
 import { isCalculationFunction, lookupMathFunction } from './functions.js';
 import { isScalar } from './serialize/precision.js';
-import { TextSink } from './serialize/sink.js';
+import { Writer } from './serialize/writer.js';
 import {
   emitCall,
   emitOpaqueCall,
@@ -34,7 +34,7 @@ function normalizeScalarPolicy(opts) {
 
 /**
  * @param {SerializeOptions} opts
- * @param {import('./serialize/sink.js').Sink} out
+ * @param {Writer} out
  * @return {import('./serialize/precision.js').SerializeSession}
  */
 function makeSession(opts, out) {
@@ -52,7 +52,7 @@ function makeSession(opts, out) {
  */
 function serialize(node, opts = {}) {
   checkCalculationDepth(node);
-  const out = new TextSink();
+  const out = new Writer(undefined, false);
   emitMathResult(node, makeSession(opts, out), opts.calcName ?? 'calc');
   return out.join();
 }
@@ -63,7 +63,7 @@ function serialize(node, opts = {}) {
  *
  * @param {{tree: Node, status: 'resolved' | 'unresolved', rootName: string, rootSpelling: string, calculation?: boolean}} result
  * @param {SerializeOptions} opts
- * @param {import('./serialize/sink.js').Sink} out
+ * @param {Writer} out
  * @return {boolean} Whether anything was printed.
  */
 function printResult(result, opts, out) {
@@ -117,7 +117,7 @@ function printResult(result, opts, out) {
  * @return {string | undefined}
  */
 function serializeResult(result, opts = {}) {
-  const out = new TextSink();
+  const out = new Writer(undefined, false);
   return printResult(result, opts, out) ? out.join() : undefined;
 }
 

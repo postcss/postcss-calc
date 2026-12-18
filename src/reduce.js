@@ -5,7 +5,6 @@ import { tokenize as cssTokenize } from '@csstools/css-tokenizer';
 import { hasPotentialMathFunction } from './lib/functions.js';
 import { resolveOptions } from './lib/options.js';
 import { reduceTokenList } from './lib/core.js';
-import { TextSink as TextSinkClass } from './lib/serialize/text-sink.js';
 
 /**
  * @typedef {object} ReduceCalcOptions
@@ -25,8 +24,6 @@ import { TextSink as TextSinkClass } from './lib/serialize/text-sink.js';
  */
 
 /** @typedef {Required<Omit<ReduceCalcOptions, 'onParseError' | 'onWarn'>>} ResolvedReduceCalcOptions */
-
-/** @typedef {import('./lib/serialize/text-sink.js').TextSink} TextSink */
 
 /**
  * Simplify every supported CSS math function in a component-value string.
@@ -68,7 +65,7 @@ function reduceCalc(value, opts) {
     options,
     diagnostics,
     {
-      createSink: () => new TextSinkClass(),
+      record: false,
       emit: (start, end, printed) => {
         const text = printed.join();
         const from = tokens[start][2];

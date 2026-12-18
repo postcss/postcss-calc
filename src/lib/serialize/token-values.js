@@ -1,26 +1,8 @@
-// Token values for the printer's token sink: the parsed value of an identifier,
-// a numeric token's detail, and the raw-text match that lets a source token be reused.
+// Builds the parsed value (`token[4]`) of the tokens that `Writer` creates or
+// copies.
 import { TokenType } from '@csstools/css-tokenizer';
 
 /** @typedef {import('@csstools/css-tokenizer').CSSToken} CSSToken */
-
-/**
- * Whether `raw` is `prefix + first + last`, without building that string.
- *
- * @param {string} raw
- * @param {string} prefix
- * @param {string} first
- * @param {string} last
- * @return {boolean}
- */
-function sameText(raw, prefix, first, last) {
-  return (
-    raw.length === prefix.length + first.length + last.length &&
-    raw.startsWith(prefix) &&
-    raw.startsWith(first, prefix.length) &&
-    raw.endsWith(last)
-  );
-}
 
 /**
  * The value of a CSS identifier from its raw text: each escape is replaced by
@@ -88,17 +70,13 @@ function numericDetail(type, number, unit) {
 }
 
 /**
- * A printed token. Its offsets are unspecified.
+ * A shallow copy is enough: the tokenizer's values contain no nested objects.
  *
- * @param {TokenType} type
- * @param {string} raw
- * @param {object | null | undefined} detail
- * @return {CSSToken}
+ * @param {unknown} detail
+ * @return {unknown}
  */
-function newToken(type, raw, detail) {
-  return /** @type {CSSToken} */ (
-    /** @type {unknown} */ ([type, raw, 0, 0, detail])
-  );
+function copyDetail(detail) {
+  return detail !== null && typeof detail === 'object' ? { ...detail } : detail;
 }
 
-export { decodeIdentifier, newToken, numericDetail, sameText };
+export { copyDetail, decodeIdentifier, numericDetail };

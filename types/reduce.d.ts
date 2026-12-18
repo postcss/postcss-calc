@@ -20,7 +20,6 @@ export type ReduceCalcOptions = {
 };
 export type ReduceDiagnostics = Pick<ReduceCalcOptions, 'onParseError' | 'onWarn'>;
 export type ResolvedReduceCalcOptions = Required<Omit<ReduceCalcOptions, 'onParseError' | 'onWarn'>>;
-export type TextSink = import('./lib/serialize/text-sink.js').TextSink;
 /**
  * @typedef {object} ReduceCalcOptions
  * @property {number | false} [precision]
@@ -37,7 +36,6 @@ export type TextSink = import('./lib/serialize/text-sink.js').TextSink;
  * @typedef {Pick<ReduceCalcOptions, 'onParseError' | 'onWarn'>} ReduceDiagnostics
  */
 /** @typedef {Required<Omit<ReduceCalcOptions, 'onParseError' | 'onWarn'>>} ResolvedReduceCalcOptions */
-/** @typedef {import('./lib/serialize/text-sink.js').TextSink} TextSink */
 /**
  * Simplify every supported CSS math function in a component-value string.
  * Text outside those functions is preserved byte-for-byte.

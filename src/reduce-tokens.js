@@ -6,7 +6,7 @@
 import { hasPotentialMathFunction } from './lib/functions.js';
 import { resolveOptions } from './lib/options.js';
 import { reduceTokenList } from './lib/core.js';
-import { TokenSink } from './lib/serialize/sink.js';
+import { joinTokens } from './lib/offsets.js';
 
 /** @typedef {import('./reduce.js').ReduceCalcOptions} ReduceCalcOptions */
 /** @typedef {import('./reduce.js').ReduceDiagnostics} ReduceDiagnostics */
@@ -86,13 +86,13 @@ function run(options, diagnostics, tokens, start, end) {
     options,
     diagnostics,
     {
-      createSink: (from, to) => new TokenSink(tokens, from, to),
-      emit: (from, to, sink) => {
-        if (sink.identical()) return;
+      record: true,
+      emit: (from, to, writer) => {
+        if (writer.join() === joinTokens(tokens, from, to)) return;
         replacements.push({
           start: from,
           end: to,
-          tokens: sink.build(),
+          tokens: /** @type {CSSToken[]} */ (writer.tokens),
         });
       },
     },
@@ -140,9 +140,10 @@ function ignoreParseError() {}
  *
  * Replacement indices are indices into `tokens`. A range reads as the list it
  * names would, with one exception: the token on each side of a replacement is
- * read even when it lies outside the range, because a replacement that would
- * fuse with it starts or ends with a whitespace token. EOF tokens in the list
- * are skipped.
+ * read even when it lies outside the range. If the replacement would merge with
+ * that token, it starts or ends with a whitespace token. If its last token ends
+ * in a hex escape, a space may also be added to that token's text to end the
+ * escape (`1\70` becomes `1\70 `). EOF tokens in the list are skipped.
  *
  * The offsets of a replacement's tokens locate them in the replacement's own
  * text, counting from 0. An empty or inverted range has no replacements.
