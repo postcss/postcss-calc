@@ -13,6 +13,7 @@ import {
   isDegenerate,
   isScalar,
   isSignedZero,
+  printsAsInteger,
   round,
 } from './precision.js';
 import {
@@ -282,7 +283,12 @@ function emitMathResult(node, session, wrapper) {
     const out = session.out;
     if (isDegenerate(scalarValue)) {
       emitDegenerate(out, scalarValue, node, wrapper);
-    } else if (session.scalarPolicy === 'standard') {
+    } else if (
+      session.scalarPolicy === 'standard' ||
+      // Where CSS takes only an <integer>, calc() rounds its result, but a
+      // bare non-integer is invalid.
+      (node.type === 'Num' && !printsAsInteger(scalarValue))
+    ) {
       out.fn(wrapper);
       emitRoundedScalar(node, out, scalarValue);
       out.close();

@@ -9,7 +9,7 @@
  * @typedef {object} SerializeSession
  * @property {import('./writer.js').Writer} out
  * @property {number | false} precision
- * @property {'standard' | 'unwrap-all'} scalarPolicy
+ * @property {'standard' | 'unwrap'} scalarPolicy
  */
 
 const NOISE_FLOOR = 1e-12;
@@ -130,6 +130,18 @@ function serializeNumber(v) {
 }
 
 /**
+ * Whether a finite value prints as a CSS <integer>, which has neither a
+ * fraction nor an exponent.
+ *
+ * @param {number} v
+ * @return {boolean}
+ */
+function printsAsInteger(v) {
+  // From 1e21 on, a number prints with an exponent.
+  return Number.isInteger(v) && Math.abs(v) < 1e21;
+}
+
+/**
  * @param {import('../node.js').Num | import('../node.js').Dim} node
  * @param {SerializeSession['out']} out
  * @param {number} value
@@ -232,6 +244,7 @@ export {
   isDegenerate,
   degenerateKeyword,
   serializeNumber,
+  printsAsInteger,
   emitDegenerate,
   emitRoundedScalar,
   emitScalar,

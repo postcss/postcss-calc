@@ -16,10 +16,10 @@ describe('v12 output policy', () => {
     assert.equal(reduceCalc('min(1px, 2px)'), 'calc(1px)');
   });
 
-  test('unwraps every finite scalar when requested', () => {
+  test('unwraps finite scalars when requested, except a non-integer number', () => {
     const expected = {
       standard: ['calc(2px)', 'calc(-2px)', 'calc(.5)', 'calc(-.3)'],
-      unwrapped: ['2px', '-2px', '.5', '-.3'],
+      unwrapped: ['2px', '-2px', 'calc(.5)', 'calc(-.3)'],
     };
     const inputs = [
       'calc(1px + 1px)',
@@ -80,7 +80,7 @@ describe('v12 output policy', () => {
     );
     assert.equal(
       reduceCalc('calc(1 / 2)', { unwrapSingleNegativeNumber: true }),
-      '.5'
+      'calc(.5)'
     );
   });
 
@@ -161,10 +161,28 @@ describe('v12 output policy', () => {
 
   test('allows declaration results to opt into bare values', async () => {
     const result = await postcss(plugin({ unwrapSingleValue: true })).process(
-      'a{z-index:calc(1 / 2);width:calc(1px - 2px)}',
+      'a{z-index:calc(4 / 2);width:calc(1px - 2px)}',
       { from: undefined }
     );
-    assert.equal(result.css, 'a{z-index:.5;width:-1px}');
+    assert.equal(result.css, 'a{z-index:2;width:-1px}');
+  });
+
+  // calc() rounds to the nearest integer where CSS takes only an <integer>,
+  // but a bare non-integer makes the declaration invalid there.
+  describe('unwrapSingleValue keeps calc() around a non-integer number', () => {
+    for (const [input, expected] of [
+      ['calc(5 / 2)', 'calc(2.5)'],
+      ['max(2.5, 1)', 'calc(2.5)'],
+      ['-webkit-calc(5 / 2)', '-webkit-calc(2.5)'],
+      ['repeat(calc(5 / 2), 1fr)', 'repeat(calc(2.5), 1fr)'],
+      ['var(--x, calc(5 / 2))', 'var(--x, calc(2.5))'],
+      // An exponent makes a number a non-integer, whatever its value.
+      ['calc(1e10 * 1e15)', 'calc(1e+25)'],
+    ]) {
+      test(`${input} becomes ${expected}`, () => {
+        assert.equal(reduceCalc(input, { unwrapSingleValue: true }), expected);
+      });
+    }
   });
 
   test('selectors force bare output', async () => {

@@ -63,6 +63,6 @@ describe('division by zero', () => {
 describe('unwrapped result after a plus sign', () => {
   test('does not fuse into a signed number', () => {
     assert.equal(reduceCalc('a+calc(25% + 25%)', unwrap), 'a+ 50%');
-    assert.equal(reduceCalc('a+calc(1 / 2)', unwrap), 'a+ .5');
+    assert.equal(reduceCalc('a+calc(1px / 2)', unwrap), 'a+ .5px');
   });
 });

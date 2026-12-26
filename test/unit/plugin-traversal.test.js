@@ -56,11 +56,11 @@ describe('plugin: option combinations', () => {
     assert.equal(css, 'a:nth-child(-1) { b: c }');
   });
 
-  test('plugin: selectors serialize fractional scalars without calc()', async () => {
+  test('plugin: selectors keep calc() around a fraction, which is invalid either way', async () => {
     const { css } = await process('a:nth-child(calc(1 / 2)) { b: c }', {
       selectors: true,
     });
-    assert.equal(css, 'a:nth-child(.5) { b: c }');
+    assert.equal(css, 'a:nth-child(calc(.5)) { b: c }');
   });
 
   test('plugin: negative selector transformations are idempotent', async () => {

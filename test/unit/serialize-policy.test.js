@@ -22,7 +22,7 @@ describe('serialize: scalar context policy', () => {
     {
       name: 'negative fractional Num',
       node: num(-0.5),
-      expected: ['calc(-.5)', '-.5'],
+      expected: ['calc(-.5)', 'calc(-.5)'],
     },
     {
       name: 'positive integral Num',
@@ -32,7 +32,7 @@ describe('serialize: scalar context policy', () => {
     {
       name: 'positive fractional Num',
       node: num(0.5),
-      expected: ['calc(.5)', '.5'],
+      expected: ['calc(.5)', 'calc(.5)'],
     },
     {
       name: 'positive zero Num',
@@ -103,7 +103,7 @@ describe('serialize: scalar context policy', () => {
       name: 'precision false keeps a fractional Num',
       node: num(0.5),
       options: { precision: false },
-      expected: ['calc(.5)', '.5'],
+      expected: ['calc(.5)', 'calc(.5)'],
     },
     {
       name: 'precision zero classifies a rounded Num as integral',
@@ -115,7 +115,7 @@ describe('serialize: scalar context policy', () => {
       name: 'decimal precision classifies the formatted fraction',
       node: num(1.4),
       options: { precision: 1 },
-      expected: ['calc(1.4)', '1.4'],
+      expected: ['calc(1.4)', 'calc(1.4)'],
     },
     {
       name: 'precision zero censors a tiny negative value to zero',

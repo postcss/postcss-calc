@@ -49,7 +49,7 @@ test('packed package exposes the standalone reducer with usable types', async ()
         "import reduceCalc from 'postcss-calc/reduce';",
         "if (reduceCalc('calc(1px + 2px)') !== 'calc(3px)') throw new Error('reducer failed');",
         "if (reduceCalc('calc(1 - 2)', { unwrapSingleNegativeNumber: true }) !== '-1') throw new Error('bare negative option failed');",
-        "if (reduceCalc('calc(1 / 2)', { unwrapSingleValue: true }) !== '.5') throw new Error('bare fractional option failed');",
+        "if (reduceCalc('calc(1px / 2)', { unwrapSingleValue: true }) !== '.5px') throw new Error('bare fractional option failed');",
         "import reduceTokens from 'postcss-calc/reduce-tokens';",
         "import { tokenize } from '@csstools/css-tokenizer';",
         "const [replacement] = reduceTokens(tokenize({ css: 'calc(1px + 2px)' }));",
