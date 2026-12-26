@@ -6,7 +6,7 @@ export type ReduceCalcOptions = {
      */
     unwrapSingleNegativeNumber?: boolean;
     /**
-     * Serialize fully resolved finite scalar results without calculation syntax. Defaults to `false`.
+     * Serialize fully resolved finite scalar results without calculation syntax, except a number that is not an integer. Defaults to `false`.
      */
     unwrapSingleValue?: boolean;
     /**
@@ -25,7 +25,7 @@ export type ResolvedReduceCalcOptions = Required<Omit<ReduceCalcOptions, 'onPars
  * @property {number | false} [precision]
  * @property {boolean} [warnWhenCannotResolve]
  * @property {boolean} [unwrapSingleNegativeNumber] Deprecated alias for `unwrapSingleValue`.
- * @property {boolean} [unwrapSingleValue] Serialize fully resolved finite scalar results without calculation syntax. Defaults to `false`.
+ * @property {boolean} [unwrapSingleValue] Serialize fully resolved finite scalar results without calculation syntax, except a number that is not an integer. Defaults to `false`.
  * @property {(error: Error, input: string) => void} [onParseError] Invoked when parse/simplify throws.
  * @property {(message: string) => void} [onWarn] Invoked when `warnWhenCannotResolve` is set and an expression cannot be reduced to a single value.
  */

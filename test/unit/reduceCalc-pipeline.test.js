@@ -25,17 +25,20 @@ describe('reduceCalc: basic pipeline', () => {
     );
     assert.equal(
       reduceCalc('calc(1 / 2)', { unwrapSingleNegativeNumber: true }),
-      '.5'
+      'calc(.5)'
     );
     assert.equal(
       reduceCalc('calc(-1 / 2)', { unwrapSingleNegativeNumber: true }),
-      '-.5'
+      'calc(-.5)'
     );
   });
 
-  test('reduceCalc: unwrapSingleValue unwraps negative and fractional scalars', () => {
+  test('reduceCalc: unwrapSingleValue unwraps negative and fractional dimension scalars', () => {
     assert.equal(reduceCalc('calc(1 - 2)', { unwrapSingleValue: true }), '-1');
-    assert.equal(reduceCalc('calc(1 / 2)', { unwrapSingleValue: true }), '.5');
+    assert.equal(
+      reduceCalc('calc(1px / 2)', { unwrapSingleValue: true }),
+      '.5px'
+    );
   });
 
   test('reduceCalc: multiple calcs in one value', () => {

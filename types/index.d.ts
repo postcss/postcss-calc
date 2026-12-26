@@ -4,7 +4,7 @@ export type PostCssCalcOptions = {
     mediaQueries?: boolean;
     selectors?: boolean;
     /**
-     * Serialize fully resolved finite scalar results without calculation syntax. Defaults to `false`.
+     * Serialize fully resolved finite scalar results without calculation syntax, except a number that is not an integer. Defaults to `false`.
      */
     unwrapSingleValue?: boolean;
     /**

@@ -7,7 +7,7 @@ import { hasPotentialMathFunction } from './lib/functions.js';
  * @property {boolean} [warnWhenCannotResolve]
  * @property {boolean} [mediaQueries]
  * @property {boolean} [selectors]
- * @property {boolean} [unwrapSingleValue] Serialize fully resolved finite scalar results without calculation syntax. Defaults to `false`.
+ * @property {boolean} [unwrapSingleValue] Serialize fully resolved finite scalar results without calculation syntax, except a number that is not an integer. Defaults to `false`.
  * @property {(error: Error, input: string) => void} [onParseError] Invoked when parse/simplify throws. Replaces the default `result.warn`.
  */
 
@@ -43,7 +43,8 @@ function applyTransform(node, prop, options, result) {
     onWarn: (message) => {
       result.warn(message, { plugin: 'postcss-calc', node });
     },
-    // Selectors cannot contain calc(), so they always unwrap resolved values.
+    // Selectors cannot contain calc(), so they always use `unwrapSingleValue`.
+    // It keeps calc() around a non-integer, which is invalid there either way.
     unwrapSingleValue: prop === 'selector' || options.unwrapSingleValue,
   });
   if (transformed !== current) {

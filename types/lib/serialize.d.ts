@@ -17,7 +17,7 @@ export type SerializeOptions = {
      */
     unwrapSingleNegativeNumber?: boolean;
     /**
-     * Serialize fully resolved finite scalar results without calculation syntax.
+     * Serialize fully resolved finite scalar results without calculation syntax, except a number that is not an integer.
      */
     unwrapSingleValue?: boolean;
 };

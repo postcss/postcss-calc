@@ -4,7 +4,7 @@ export type Dim = import('../node.js').Dim;
 export type SerializeSession = {
     out: import('./writer.js').Writer;
     precision: number | false;
-    scalarPolicy: 'standard' | 'unwrap-all';
+    scalarPolicy: 'standard' | 'unwrap';
 };
 /**
  * @typedef {import('../node.js').Node} Node
@@ -13,7 +13,7 @@ export type SerializeSession = {
  * @typedef {object} SerializeSession
  * @property {import('./writer.js').Writer} out
  * @property {number | false} precision
- * @property {'standard' | 'unwrap-all'} scalarPolicy
+ * @property {'standard' | 'unwrap'} scalarPolicy
  */
 declare const NOISE_FLOOR = 1e-12;
 /**
@@ -52,6 +52,14 @@ declare function isDegenerate(v: number): boolean;
 declare function degenerateKeyword(v: number): string;
 /** @param {number} v @return {string} */
 declare function serializeNumber(v: number): string;
+/**
+ * Whether a finite value prints as a CSS <integer>, which has neither a
+ * fraction nor an exponent.
+ *
+ * @param {number} v
+ * @return {boolean}
+ */
+declare function printsAsInteger(v: number): boolean;
 /**
  * @param {import('../node.js').Num | import('../node.js').Dim} node
  * @param {SerializeSession['out']} out
@@ -97,4 +105,4 @@ declare function emitBareSignedZero(out: SerializeSession['out'], node: import('
 declare function isScalar(node: Node): node is import('../node.js').Num | import('../node.js').Dim;
 /** @param {Node} node @return {node is import('../node.js').Num | import('../node.js').Dim} */
 declare function isSignedZero(node: Node): node is import('../node.js').Num | import('../node.js').Dim;
-export { NOISE_FLOOR, divideByPowerOfTen, roundDecimal, round, isDegenerate, degenerateKeyword, serializeNumber, emitDegenerate, emitRoundedScalar, emitScalar, emitSignedZero, emitBareSignedZero, isScalar, isSignedZero, };
+export { NOISE_FLOOR, divideByPowerOfTen, roundDecimal, round, isDegenerate, degenerateKeyword, serializeNumber, printsAsInteger, emitDegenerate, emitRoundedScalar, emitScalar, emitSignedZero, emitBareSignedZero, isScalar, isSignedZero, };

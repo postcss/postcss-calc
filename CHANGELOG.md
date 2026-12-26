@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## Unreleased
+
+### Bug fixes
+
+- `unwrapSingleValue` now keeps `calc()` around a unitless result that is not an
+  integer. Where CSS expects an `<integer>`, browsers round `calc(2.5)`, but a
+  bare `2.5` is invalid:
+
+  ```css
+  /* Input */
+  z-index: calc(5 / 2);
+
+  /* Before: browsers ignore the declaration */
+  z-index: 2.5;
+
+  /* Now */
+  z-index: calc(2.5);
+  ```
+
+  This applies to every property, so `opacity: calc(1 / 2)` becomes
+  `opacity: calc(.5)` instead of `opacity: .5`. Integers, percentages and
+  values with a unit are still unwrapped.
+
 ## 11.3.1 (2026-12-18)
 
 ### Bug fixes

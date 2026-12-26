@@ -126,9 +126,12 @@ width: calc(32px);
 width: 32px;
 ```
 
+A unitless result that is not an integer keeps its `calc()`: `calc(5 / 2)`
+becomes `calc(2.5)`. Where CSS expects an `<integer>`, such as in `z-index`,
+browsers round the result of `calc()`, but a bare `2.5` is invalid.
+
 Be careful with results that are out of range for a property, such as a negative
-`padding`, or that are not whole numbers where CSS expects one, such as
-`z-index`. Browsers correct these inside `calc()`, but ignore them as bare values.
+`padding`. Browsers correct these inside `calc()`, but ignore them as bare values.
 
 ### `mediaQueries`
 
@@ -149,7 +152,7 @@ Add `unwrapSingleValue: true` to get `(min-width: 769px)`.
 ### `selectors`
 
 Reduces math in selectors. Selectors cannot contain `calc()`, so single values
-are always written without it:
+are written without it, as with [`unwrapSingleValue`](#unwrapsinglevalue):
 
 ```css
 /* Input */

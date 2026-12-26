@@ -22,13 +22,13 @@ import {
  * @property {number | false} [precision] Decimal places for numbers. `false` disables rounding. Default 5.
  * @property {string} [calcName] Wrapper name to use when `calc()` is needed. Default `'calc'`.
  * @property {boolean} [unwrapSingleNegativeNumber] Deprecated alias for `unwrapSingleValue`.
- * @property {boolean} [unwrapSingleValue] Serialize fully resolved finite scalar results without calculation syntax.
+ * @property {boolean} [unwrapSingleValue] Serialize fully resolved finite scalar results without calculation syntax, except a number that is not an integer.
  */
 
-/** @param {SerializeOptions} opts @return {'standard' | 'unwrap-all'} */
+/** @param {SerializeOptions} opts @return {'standard' | 'unwrap'} */
 function normalizeScalarPolicy(opts) {
   return opts.unwrapSingleValue || opts.unwrapSingleNegativeNumber
-    ? 'unwrap-all'
+    ? 'unwrap'
     : 'standard';
 }
 
