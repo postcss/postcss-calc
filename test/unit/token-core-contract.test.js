@@ -39,23 +39,6 @@ function staleList(prefix, css) {
   return tokens;
 }
 
-describe('comments and whitespace around operators', () => {
-  test('a comment counts as whitespace before and after an operator', () => {
-    assert.deepEqual(reduceWithErrors('calc(1px/**/+ 2px)'), {
-      output: 'calc(3px)',
-      errors: [],
-    });
-    assert.deepEqual(reduceWithErrors('calc(1px +/**/2px)'), {
-      output: 'calc(3px)',
-      errors: [],
-    });
-    assert.deepEqual(reduceWithErrors('calc(1px/**/+/**/2px)'), {
-      output: 'calc(3px)',
-      errors: [],
-    });
-  });
-});
-
 describe('operators at range edges', () => {
   test('a trailing operator without following whitespace is rejected', () => {
     assert.deepEqual(reduceWithErrors('calc(1px +)'), {

@@ -23,17 +23,28 @@ function assertRejected(value, message) {
 }
 
 describe('comments and whitespace around operators', () => {
-  test('a comment counts as whitespace before and after an operator', () => {
-    for (const value of [
-      'calc(1px/**/+ 2px)',
-      'calc(1px +/**/2px)',
-      'calc(1px/**/+/**/2px)',
+  test('a comment is not the whitespace an operator needs', () => {
+    for (const [value, position] of [
+      ['calc(1px/**/+ 2px)', 12],
+      ['calc(1px +/**/2px)', 9],
+      ['calc(1px/**/+/**/2px)', 12],
     ]) {
-      assert.deepEqual(reduceWithErrors(value), {
-        output: 'calc(3px)',
-        errors: [],
-      });
+      assertRejected(
+        value,
+        `"+" must be surrounded by whitespace at position ${position}`
+      );
     }
+    assertRejected(
+      'calc(1px -/**/2px)',
+      '"-" must be surrounded by whitespace at position 9'
+    );
+  });
+
+  test('a var() fallback with only a comment beside an operator is preserved', () => {
+    assert.deepEqual(reduceWithErrors('calc(var(--a,1px/**/+ 2px) + 1px)'), {
+      output: 'calc(1px + var(--a,1px/**/+ 2px))',
+      errors: [],
+    });
   });
 });
 

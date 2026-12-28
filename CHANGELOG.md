@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## Unreleased
+
+### Bug fixes
+
+- A comment no longer counts as the whitespace that CSS requires on both sides
+  of `+` and `-`. Such calculations are invalid, so they are now left unchanged,
+  and the plugin adds a PostCSS warning. The rest of the stylesheet is still
+  processed:
+
+  ```css
+  /* Input: browsers ignore the declaration */
+  width: calc(1px/**/+ 2px);
+
+  /* Before: the invalid declaration became valid */
+  width: calc(3px);
+
+  /* Now */
+  width: calc(1px/**/+ 2px);
+  ```
+
+  Comments next to real whitespace are still accepted, so
+  `calc(1px/**/ + 2px)` becomes `calc(3px)`.
+
 ## 11.3.2 (2026-12-26)
 
 ### Bug fixes
