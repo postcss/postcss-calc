@@ -3,6 +3,8 @@ import { TokenType as CssType } from '@csstools/css-tokenizer';
 import { ident, opaqueCall } from '../node.js';
 import { lookupMathFunction } from '../functions.js';
 import { closeIn, firstTopLevelComma } from '../blocks.js';
+import { lastTextBefore } from '../offsets.js';
+import { mustKeepSource } from '../sign-boundary.js';
 import { ParseError, isTrivia } from './state.js';
 import { sourceSpelling } from './tokens.js';
 
@@ -100,8 +102,9 @@ function customProperty(tokens, start, end) {
  * Append the components of `[start, rangeEnd)` to `root` and return it. Raw
  * tokens become a range of the source list, merged with the preceding range.
  * A supported math function becomes a parsed node, or a range when it does
- * not parse, and the scan resumes after its closer. Other blocks are plain
- * text, so their contents are scanned as ordinary tokens.
+ * not parse or directly follows a `-` token, and the scan resumes after its
+ * closer. Other blocks are plain text, so their contents are scanned as
+ * ordinary tokens.
  *
  * @param {ParseState} state
  * @param {number} start
@@ -122,6 +125,10 @@ function componentTree(state, start, rangeEnd, parseRange, root) {
       token[0] === CssType.Function &&
       lookupMathFunction(token[4].value) !== undefined
     ) {
+      if (mustKeepSource(lastTextBefore(tokens, i))) {
+        i = close + 1;
+        continue;
+      }
       pushRange(root, runStart, i);
       try {
         pushComponent(root, parseRange(tokens, blocks, i, close + 1));

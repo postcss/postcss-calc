@@ -17,9 +17,13 @@ export type SerializeOptions = {
      */
     unwrapSingleNegativeNumber?: boolean;
     /**
-     * Serialize fully resolved finite scalar results without calculation syntax, except a number that is not an integer.
+     * Serialize fully resolved finite scalar results without calculation syntax, except a number that is not an integer or a result that touches a sign.
      */
     unwrapSingleValue?: boolean;
+    /**
+     * Whether the result is part of a selector. Unwrapping then ignores signs.
+     */
+    selector?: boolean;
 };
 /**
  * @param {Node} node
@@ -34,6 +38,7 @@ declare function serialize(node: Node, opts?: SerializeOptions): string;
  * @param {{tree: Node, status: 'resolved' | 'unresolved', rootName: string, rootSpelling: string, calculation?: boolean}} result
  * @param {SerializeOptions} opts
  * @param {Writer} out
+ * @param {string} [next] Raw text of the source token after the result.
  * @return {boolean} Whether anything was printed.
  */
 declare function printResult(result: {
@@ -42,7 +47,7 @@ declare function printResult(result: {
     rootName: string;
     rootSpelling: string;
     calculation?: boolean;
-}, opts: SerializeOptions, out: Writer): boolean;
+}, opts: SerializeOptions, out: Writer, next?: string): boolean;
 /**
  * Returns `undefined` for an unresolved root that is not a calculation and
  * does not match its own name: the caller keeps the source text as it is.

@@ -22,6 +22,8 @@ import {
   SUM_PRECEDENCE,
   UNARY_PRECEDENCE,
 } from './precedence.js';
+import { firstTextOf } from '../offsets.js';
+import { mustKeepCalc } from '../sign-boundary.js';
 
 /**
  * @typedef {import('../node.js').Node} Node
@@ -262,33 +264,57 @@ function emitCall(node, session, callNameOverride) {
 function emitOpaqueCall(node, session, callNameOverride) {
   const out = session.out;
   out.fn(callNameOverride ?? node.rawName ?? node.name);
-  for (const part of node.components) {
+  // `opaqueCall` guarantees a source for range components.
+  const source = /** @type {CSSToken[]} */ (node.source);
+  for (let i = 0; i < node.components.length; i++) {
+    const part = node.components[i];
     if (Array.isArray(part)) {
-      // `opaqueCall` guarantees a source for range components.
-      out.source(/** @type {CSSToken[]} */ (node.source), part[0], part[1]);
-    } else emitNestedMathResult(part, session);
+      out.source(source, part[0], part[1]);
+    } else {
+      const after = node.components[i + 1];
+      const next = Array.isArray(after)
+        ? firstTextOf(source, after[0], after[1])
+        : undefined;
+      emitNestedMathResult(part, session, next);
+    }
   }
   out.close();
+}
+
+/**
+ * Whether a finite scalar result stays inside `calc()`.
+ *
+ * @param {import('../node.js').Num | import('../node.js').Dim} node
+ * @param {number} value The rounded value.
+ * @param {SerializeSession} session
+ * @param {string} [next] Raw text of the source token after the result.
+ * @return {boolean}
+ */
+function keepsCalc(node, value, session, next) {
+  return (
+    session.scalarPolicy === 'standard' ||
+    (session.scalarPolicy === 'unwrap' &&
+      mustKeepCalc(session.out.previous, next)) ||
+    // Where CSS takes only an <integer>, calc() rounds its result, but a
+    // bare non-integer is invalid.
+    (node.type === 'Num' && !printsAsInteger(value))
+  );
 }
 
 /**
  * @param {Node} node
  * @param {SerializeSession} session
  * @param {string} wrapper
+ * @param {string} [next] Raw text of the source token after the result.
  * @return {void}
  */
-function emitMathResult(node, session, wrapper) {
+function emitMathResult(node, session, wrapper, next) {
   if (isScalar(node)) {
     const scalarValue = round(node.value, session.precision);
     const out = session.out;
     if (isDegenerate(scalarValue)) {
       emitDegenerate(out, scalarValue, node, wrapper);
-    } else if (
-      session.scalarPolicy === 'standard' ||
-      // Where CSS takes only an <integer>, calc() rounds its result, but a
-      // bare non-integer is invalid.
-      (node.type === 'Num' && !printsAsInteger(scalarValue))
-    ) {
+    } else if (keepsCalc(node, scalarValue, session, next)) {
       out.fn(wrapper);
       emitRoundedScalar(node, out, scalarValue);
       out.close();
@@ -330,14 +356,15 @@ function emitWrappedRoot(node, session, wrapper) {
 /**
  * @param {Node} node
  * @param {SerializeSession} session
+ * @param {string} [next] Raw text of the source token after the result.
  * @return {void}
  */
-function emitNestedMathResult(node, session) {
+function emitNestedMathResult(node, session, next) {
   if (isSignedZero(node)) {
     emitSignedZero(session.out, node);
     return;
   }
-  emitMathResult(node, session, 'calc');
+  emitMathResult(node, session, 'calc', next);
 }
 
 export {

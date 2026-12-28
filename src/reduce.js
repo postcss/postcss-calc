@@ -1,10 +1,7 @@
 // CSS component-value reducer. This module deliberately has no PostCSS
 // dependency so it can also be used for individual declaration values,
 // at-rule parameters, or selector text.
-import { tokenize as cssTokenize } from '@csstools/css-tokenizer';
-import { hasPotentialMathFunction } from './lib/functions.js';
-import { resolveOptions } from './lib/options.js';
-import { reduceTokenList } from './lib/core.js';
+import { reduceText } from './lib/reduce-text.js';
 
 /**
  * @typedef {object} ReduceCalcOptions
@@ -23,7 +20,7 @@ import { reduceTokenList } from './lib/core.js';
  * @typedef {Pick<ReduceCalcOptions, 'onParseError' | 'onWarn'>} ReduceDiagnostics
  */
 
-/** @typedef {Required<Omit<ReduceCalcOptions, 'onParseError' | 'onWarn'>>} ResolvedReduceCalcOptions */
+/** @typedef {Required<Omit<ReduceCalcOptions, 'onParseError' | 'onWarn'>> & {selector?: boolean}} ResolvedReduceCalcOptions */
 
 /**
  * Simplify every supported CSS math function in a component-value string.
@@ -34,53 +31,7 @@ import { reduceTokenList } from './lib/core.js';
  * @return {string}
  */
 function reduceCalc(value, opts) {
-  if (!hasPotentialMathFunction(value)) {
-    return value;
-  }
-
-  const options = resolveOptions(opts);
-  /** @type {ReduceDiagnostics} */
-  const diagnostics = {
-    onWarn: opts?.onWarn,
-    onParseError: opts?.onParseError,
-  };
-  /** @type {import('@csstools/css-tokenizer').CSSToken[]} */
-  let tokens;
-  try {
-    tokens = cssTokenize({ css: value });
-  } catch (error) {
-    diagnostics.onParseError?.(
-      error instanceof Error ? error : new Error('Error', { cause: error }),
-      value
-    );
-    return value;
-  }
-
-  // The tokens are fresh, so their offsets locate each range in `value`.
-  let output = '';
-  let lastIndex = 0;
-  let changed = false;
-  reduceTokenList(
-    tokens,
-    options,
-    diagnostics,
-    {
-      record: false,
-      emit: (start, end, printed) => {
-        const text = printed.join();
-        const from = tokens[start][2];
-        const to = tokens[end - 1][3] + 1;
-        if (to - from === text.length && value.startsWith(text, from)) return;
-        output += value.slice(lastIndex, from) + text;
-        lastIndex = to;
-        changed = true;
-      },
-    },
-    0,
-    tokens.length,
-    value
-  );
-  return changed ? output + value.slice(lastIndex) : value;
+  return reduceText(value, opts);
 }
 
 export default reduceCalc;

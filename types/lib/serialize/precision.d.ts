@@ -4,7 +4,7 @@ export type Dim = import('../node.js').Dim;
 export type SerializeSession = {
     out: import('./writer.js').Writer;
     precision: number | false;
-    scalarPolicy: 'standard' | 'unwrap';
+    scalarPolicy: 'standard' | 'unwrap' | 'unwrap-selector';
 };
 /**
  * @typedef {import('../node.js').Node} Node
@@ -13,7 +13,7 @@ export type SerializeSession = {
  * @typedef {object} SerializeSession
  * @property {import('./writer.js').Writer} out
  * @property {number | false} precision
- * @property {'standard' | 'unwrap'} scalarPolicy
+ * @property {'standard' | 'unwrap' | 'unwrap-selector'} scalarPolicy
  */
 declare const NOISE_FLOOR = 1e-12;
 /**

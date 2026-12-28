@@ -1,10 +1,6 @@
 // Decides where the output needs whitespace so that neighbouring tokens do not
 // merge when the CSS is read back.
 
-import { TokenType } from '@csstools/css-tokenizer';
-
-/** @typedef {import('@csstools/css-tokenizer').CSSToken} CSSToken */
-
 /**
  * Whether the character can start or continue an identifier, number or
  * dimension. Char codes, not a regex: this is called for every token boundary.
@@ -174,45 +170,4 @@ function spacingBetween(previous, next) {
   return wouldFuse(last, next) ? SEPARATOR : NO_SPACING;
 }
 
-/**
- * Whether `token` is an end-of-file token. It marks the end of a tokenized
- * string, so one inside a list (for example from concatenated `tokenize`
- * results) is not part of the CSS and is skipped.
- *
- * @param {CSSToken | undefined} token
- * @return {boolean}
- */
-function isEOF(token) {
-  return token?.[0] === TokenType.EOF;
-}
-
-/**
- * The first character of the first non-EOF token in `list[start, end)`.
- *
- * @param {CSSToken[]} list
- * @param {number} start
- * @param {number} end
- * @return {string | undefined}
- */
-function firstCharOf(list, start, end) {
-  for (let i = start; i < end; i++) {
-    if (!isEOF(list[i])) return list[i][1][0];
-  }
-  return undefined;
-}
-
-/**
- * The raw text of the last non-EOF token in `list[0, end)`.
- *
- * @param {CSSToken[]} list
- * @param {number} end
- * @return {string | undefined}
- */
-function lastTextBefore(list, end) {
-  for (let i = end - 1; i >= 0; i--) {
-    if (!isEOF(list[i])) return list[i][1];
-  }
-  return undefined;
-}
-
-export { firstCharOf, isEOF, lastTextBefore, spacingBetween };
+export { spacingBetween };

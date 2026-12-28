@@ -130,6 +130,10 @@ A unitless result that is not an integer keeps its `calc()`: `calc(5 / 2)`
 becomes `calc(2.5)`. Where CSS expects an `<integer>`, such as in `z-index`,
 browsers round the result of `calc()`, but a bare `2.5` is invalid.
 
+A result that touches a sign also keeps its `calc()`. A sum needs a space on both
+sides of `+` and `-`, so `size +calc(2px * 2)` is invalid. It becomes
+`size +calc(4px)`, not `size + 4px`, which would be valid.
+
 Be careful with results that are out of range for a property, such as a negative
 `padding`. Browsers correct these inside `calc()`, but ignore them as bare values.
 
@@ -163,6 +167,11 @@ li:nth-child(calc(1 + 2)) {
 li:nth-child(3) {
 }
 ```
+
+A selector that contains `calc()` is invalid, so this turns invalid selectors
+into valid ones on purpose. The rule that `postcss-calc` does not make invalid
+CSS valid applies to values, not to selectors. A unitless non-integer result
+still keeps its `calc()`.
 
 ### `warnWhenCannotResolve`
 
@@ -254,6 +263,9 @@ if (hasPotentialMathFunction(css)) {
 - Splice the replacements into the same list you passed. Spaces are added where a
   replacement would otherwise merge with the token next to it: with
   `unwrapSingleValue`, `calc(1px)a` becomes `1px a`, not `1pxa`.
+- A space next to `+` or `-` can make an invalid sum valid. A result that
+  touches a sign keeps its `calc()`, and a function directly after a `-` token
+  is not replaced.
 - Positions in the replacement tokens count from the start of each replacement,
   not from the start of your CSS.
 - End-of-file tokens are skipped, and never appear in a replacement.

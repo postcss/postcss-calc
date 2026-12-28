@@ -60,9 +60,9 @@ describe('division by zero', () => {
   });
 });
 
-describe('unwrapped result after a plus sign', () => {
-  test('does not fuse into a signed number', () => {
-    assert.equal(reduceCalc('a+calc(25% + 25%)', unwrap), 'a+ 50%');
-    assert.equal(reduceCalc('a+calc(1px / 2)', unwrap), 'a+ .5px');
+describe('unwrapSingleValue after a plus sign', () => {
+  test('keeps calc(), so it does not fuse into a signed number', () => {
+    assert.equal(reduceCalc('a+calc(25% + 25%)', unwrap), 'a+calc(50%)');
+    assert.equal(reduceCalc('a+calc(1px / 2)', unwrap), 'a+calc(.5px)');
   });
 });

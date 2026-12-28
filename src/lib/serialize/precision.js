@@ -9,7 +9,7 @@
  * @typedef {object} SerializeSession
  * @property {import('./writer.js').Writer} out
  * @property {number | false} precision
- * @property {'standard' | 'unwrap'} scalarPolicy
+ * @property {'standard' | 'unwrap' | 'unwrap-selector'} scalarPolicy
  */
 
 const NOISE_FLOOR = 1e-12;
