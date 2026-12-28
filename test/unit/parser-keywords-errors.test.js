@@ -65,11 +65,17 @@ test('parser: tab / newline satisfy the §10.1 whitespace rule', () => {
   assert.equal(ast('1\t+\n2'), '(+ 1 2)');
   assert.equal(ast('1\n-\t2'), '(+ 1 -2)');
 });
-test('parser: comments satisfy the §10.1 whitespace rule', () => {
-  assert.equal(ast('1px/* gap */+/* gap */2px'), '(+ 1px 2px)');
+test('parser: comments do not satisfy the §10.1 whitespace rule', () => {
+  assert.throws(
+    () => ast('1px/* gap */+/* gap */2px'),
+    /must be surrounded by whitespace/
+  );
   assert.equal(ast('/* gap */1px + 2px'), '(+ 1px 2px)');
 });
-test('parser: lookahead preserves comment-derived whitespace when consumed', () => {
+test('parser: whitespace beside a comment satisfies the §10.1 whitespace rule', () => {
+  assert.equal(ast('10px/*a*/ - 20px'), '(+ 10px -20px)');
+});
+test('parser: whitespace separated from an operand by a comment still counts', () => {
   assert.equal(ast('1 /* before */ + /* after */ 2'), '(+ 1 2)');
   assert.equal(ast('1 /* before */ - /* after */ 2'), '(+ 1 -2)');
 });

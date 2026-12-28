@@ -35,10 +35,6 @@ export type ParseState = {
     tokens: CSSToken[];
     blocks: Blocks;
     /**
-     * First token of the range, for the leading-whitespace rule.
-     */
-    start: number;
-    /**
      * Exclusive bound.
      */
     end: number;

@@ -56,7 +56,6 @@ function isTrivia(type) {
  * @typedef {object} ParseState
  * @property {CSSToken[]} tokens
  * @property {Blocks} blocks
- * @property {number} start First token of the range, for the leading-whitespace rule.
  * @property {number} end Exclusive bound.
  * @property {number} pos
  */
@@ -117,47 +116,26 @@ function newState(tokens, blocks, start, end) {
   return {
     tokens,
     blocks,
-    start,
     end,
     pos: start,
   };
 }
 
 /**
- * Whether trivia (whitespace or a comment) separates the token at `index` from
- * the token before it. The start of the range counts as whitespace.
+ * Whether whitespace is next to the token at `index`, on the side `step`
+ * points to. Comments are skipped: they neither provide whitespace nor hide it.
  *
- * @param {ParseState} state
+ * @param {CSSToken[]} tokens
  * @param {number} index
+ * @param {1 | -1} step
  * @return {boolean}
  */
-function spaceBefore(state, index) {
-  const { tokens, start } = state;
-  for (let i = index - 1; i >= start; i--) {
-    const type = tokens[i][0];
-    if (type === CssType.Whitespace || type === CssType.Comment) return true;
-    if (type !== CssType.EOF) return false;
+function hasSpace(tokens, index, step) {
+  let i = index + step;
+  while (tokens[i]?.[0] === CssType.Comment || tokens[i]?.[0] === CssType.EOF) {
+    i += step;
   }
-  return true;
-}
-
-/**
- * Whether trivia follows the token at `index` before the next token or the end
- * of the range. The end of the range counts as whitespace only if trivia
- * precedes it.
- *
- * @param {ParseState} state
- * @param {number} index
- * @return {boolean}
- */
-function spaceAfter(state, index) {
-  const { tokens, end } = state;
-  for (let i = index + 1; i < end; i++) {
-    const type = tokens[i][0];
-    if (type === CssType.Whitespace || type === CssType.Comment) return true;
-    if (type !== CssType.EOF) return false;
-  }
-  return false;
+  return tokens[i]?.[0] === CssType.Whitespace;
 }
 
 /**
@@ -194,8 +172,9 @@ function notSurrounded(text, index) {
  * @return {void}
  */
 function requireSurroundingWhitespace(state, index) {
-  if (!spaceBefore(state, index) || !spaceAfter(state, index)) {
-    throw notSurrounded(state.tokens[index][1], index);
+  const { tokens } = state;
+  if (!hasSpace(tokens, index, -1) || !hasSpace(tokens, index, 1)) {
+    throw notSurrounded(tokens[index][1], index);
   }
 }
 
