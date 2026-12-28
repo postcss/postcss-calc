@@ -44,9 +44,10 @@ declare function emitOpaqueCall(node: import('../node.js').OpaqueCall, session: 
  * @param {Node} node
  * @param {SerializeSession} session
  * @param {string} wrapper
+ * @param {string} [next] Raw text of the source token after the result.
  * @return {void}
  */
-declare function emitMathResult(node: Node, session: SerializeSession, wrapper: string): void;
+declare function emitMathResult(node: Node, session: SerializeSession, wrapper: string, next?: string): void;
 /**
  * Emit a non-scalar root inside `wrapper(...)`. A single-term sum emits its
  * term as a leading term, so the term's sign stays a leading sign.
@@ -60,7 +61,8 @@ declare function emitWrappedRoot(node: Node, session: SerializeSession, wrapper:
 /**
  * @param {Node} node
  * @param {SerializeSession} session
+ * @param {string} [next] Raw text of the source token after the result.
  * @return {void}
  */
-declare function emitNestedMathResult(node: Node, session: SerializeSession): void;
+declare function emitNestedMathResult(node: Node, session: SerializeSession, next?: string): void;
 export { emitNode, emitLeadingNeg, emitCall, emitOpaqueCall, emitMathResult, emitNestedMathResult, emitWrappedRoot, };

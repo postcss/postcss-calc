@@ -45,6 +45,9 @@ declare function createReducer(opts?: ReduceCalcOptions): TokenReducer;
  * in a hex escape, a space may also be added to that token's text to end the
  * escape (`1\70` becomes `1\70 `). EOF tokens in the list are skipped.
  *
+ * With `unwrapSingleValue`, a result that touches a sign keeps its `calc()`. A
+ * function directly after a `-` token has no replacement.
+ *
  * The offsets of a replacement's tokens locate them in the replacement's own
  * text, counting from 0. An empty or inverted range has no replacements.
  *

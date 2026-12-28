@@ -63,6 +63,31 @@ describe('plugin: option combinations', () => {
     assert.equal(css, 'a:nth-child(calc(.5)) { b: c }');
   });
 
+  for (const [input, expected] of [
+    ['2n+calc(1 + 2)', '2n+ 3'],
+    ['2n +calc(1 + 2)', '2n + 3'],
+    ['2n + calc(1 + 2)', '2n + 3'],
+    ['calc(1 + 1)- 3', '2 - 3'],
+  ]) {
+    test(`plugin: selectors drop calc() next to a sign: ${input}`, async () => {
+      const { css } = await process(`a:nth-child(${input}) { b: c }`, {
+        selectors: true,
+      });
+      assert.equal(css, `a:nth-child(${expected}) { b: c }`);
+    });
+  }
+
+  test('plugin: selectors do not change how values next to a sign are unwrapped', async () => {
+    const { css } = await process(
+      'a:nth-child(2n+calc(1 + 2)) { height: calc-size(auto, size +calc(2px * 2)) }',
+      { selectors: true, unwrapSingleValue: true }
+    );
+    assert.equal(
+      css,
+      'a:nth-child(2n+ 3) { height: calc-size(auto, size +calc(4px)) }'
+    );
+  });
+
   test('plugin: negative selector transformations are idempotent', async () => {
     await assertIdempotent('a:nth-child(calc(1 - 2)) { b: c }', {
       selectors: true,

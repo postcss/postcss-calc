@@ -7,11 +7,16 @@ import { simplify } from './simplify.js';
 import { analyze } from './analyze.js';
 import { printResult } from './serialize.js';
 import { Writer } from './serialize/writer.js';
-import { firstCharOf, lastTextBefore } from './serialize/fuse.js';
 import { closerAt, matchBlocks } from './blocks.js';
 import { assertDepth } from './limits.js';
 import { hasMathFunctionToken, mathFunctionAt } from './functions.js';
-import { joinTokens, offsetLookup } from './offsets.js';
+import {
+  firstTextOf,
+  joinTokens,
+  lastTextBefore,
+  offsetLookup,
+} from './offsets.js';
+import { mustKeepSource } from './sign-boundary.js';
 
 /** @typedef {import('../reduce.js').ResolvedReduceCalcOptions} ResolvedReduceCalcOptions */
 /** @typedef {import('../reduce.js').ReduceDiagnostics} ReduceDiagnostics */
@@ -77,6 +82,7 @@ function compileCandidate(tokens, blocks, start, end, lookup, options) {
       precision: options.precision,
       unwrapSingleNegativeNumber: options.unwrapSingleNegativeNumber,
       unwrapSingleValue: options.unwrapSingleValue,
+      selector: options.selector,
     },
     unresolved,
   };
@@ -92,11 +98,20 @@ function compileCandidate(tokens, blocks, start, end, lookup, options) {
  * @param {CSSToken[]} tokens
  * @param {number} start
  * @param {number} end
+ * @param {string | undefined} next Raw text of the source token after the candidate.
  * @return {boolean} Whether anything was printed.
  */
-function printCandidate(compiled, writer, diagnostics, tokens, start, end) {
+function printCandidate(
+  compiled,
+  writer,
+  diagnostics,
+  tokens,
+  start,
+  end,
+  next
+) {
   try {
-    return printResult(compiled.result, compiled.printOptions, writer);
+    return printResult(compiled.result, compiled.printOptions, writer, next);
   } catch (error) {
     diagnostics.onParseError?.(asError(error), joinTokens(tokens, start, end));
     return false;
@@ -175,21 +190,26 @@ function reduceTokenList(
       );
     }
     if (compiled !== undefined) {
-      const writer = new Writer(lastTextBefore(tokens, i), target.record);
-      const printed = printCandidate(
-        compiled,
-        writer,
-        diagnostics,
-        tokens,
-        i,
-        candidateEnd
-      );
+      const previous = lastTextBefore(tokens, i);
+      const writer = new Writer(previous, target.record);
+      const next = firstTextOf(tokens, candidateEnd, tokens.length);
+      const printed =
+        !mustKeepSource(previous) &&
+        printCandidate(
+          compiled,
+          writer,
+          diagnostics,
+          tokens,
+          i,
+          candidateEnd,
+          next
+        );
       if (options.warnWhenCannotResolve && compiled.unresolved) {
         wholeText ??= joinTokens(tokens, start, end);
         diagnostics.onWarn?.('Could not reduce expression: ' + wholeText);
       }
       if (printed) {
-        writer.space(firstCharOf(tokens, candidateEnd, tokens.length));
+        writer.space(next?.[0]);
         target.emit(i, candidateEnd, writer);
       }
     }

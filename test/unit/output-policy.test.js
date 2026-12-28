@@ -266,3 +266,56 @@ describe('v12 output policy', () => {
     );
   });
 });
+
+describe('unwrapSingleValue keeps calc() where a number would need a space next to a sign', () => {
+  // A sum needs whitespace on both sides of its sign, so these are invalid.
+  // Writing `size + 4px` would make them valid.
+  for (const [input, expected] of [
+    ['calc-size(auto,size +calc(2px*2))', 'calc-size(auto,size +calc(4px))'],
+    ['calc-size(auto,calc(2px*2)- size)', 'calc-size(auto,calc(4px)- size)'],
+    ['calc-size(auto,calc(2*2)- size)', 'calc-size(auto,calc(4)- size)'],
+    ['calc-size(auto,size +max(2px,3px))', 'calc-size(auto,size +calc(3px))'],
+    [
+      'calc(1px + 1px + var(--y,1px +calc(1px + 1px)))',
+      'calc(2px + var(--y,1px +calc(2px)))',
+    ],
+    [
+      'calc(1px + 1px + var(--y,calc(1px + 1px)- 1px))',
+      'calc(2px + var(--y,calc(2px)- 1px))',
+    ],
+  ]) {
+    test(input, () => {
+      assert.equal(reduceCalc(input, { unwrapSingleValue: true }), expected);
+    });
+  }
+
+  test('a sign with a space on both sides does not keep calc()', () => {
+    assert.equal(
+      reduceCalc('calc-size(auto,calc(1px * 2) - calc(2px * 2) + size)', {
+        unwrapSingleValue: true,
+      }),
+      'calc-size(auto,2px - 4px + size)'
+    );
+  });
+});
+
+describe('unwrapSingleValue next to a sign, with comments or without a space', () => {
+  for (const [input, expected] of [
+    [
+      'calc-size(auto, size +/**/calc(2px * 2))',
+      'calc-size(auto, size +/**/4px)',
+    ],
+    [
+      'calc-size(auto, calc(2px * 2)/**/- size)',
+      'calc-size(auto, 4px/**/- size)',
+    ],
+    ['calc-size(auto, calc(2px * 2)+ size)', 'calc-size(auto, 4px+ size)'],
+    ['calc-size(auto, calc(2px * 2)-size)', 'calc-size(auto, 4px -size)'],
+    // Valid in `:nth-child()`, although the input is not.
+    ['2n- calc(1 + 2)', '2n- 3'],
+  ]) {
+    test(input, () => {
+      assert.equal(reduceCalc(input, { unwrapSingleValue: true }), expected);
+    });
+  }
+});

@@ -22,14 +22,16 @@ import {
  * @property {number | false} [precision] Decimal places for numbers. `false` disables rounding. Default 5.
  * @property {string} [calcName] Wrapper name to use when `calc()` is needed. Default `'calc'`.
  * @property {boolean} [unwrapSingleNegativeNumber] Deprecated alias for `unwrapSingleValue`.
- * @property {boolean} [unwrapSingleValue] Serialize fully resolved finite scalar results without calculation syntax, except a number that is not an integer.
+ * @property {boolean} [unwrapSingleValue] Serialize fully resolved finite scalar results without calculation syntax, except a number that is not an integer or a result that touches a sign.
+ * @property {boolean} [selector] Whether the result is part of a selector. Unwrapping then ignores signs.
  */
 
-/** @param {SerializeOptions} opts @return {'standard' | 'unwrap'} */
+/** @param {SerializeOptions} opts @return {import('./serialize/precision.js').SerializeSession['scalarPolicy']} */
 function normalizeScalarPolicy(opts) {
-  return opts.unwrapSingleValue || opts.unwrapSingleNegativeNumber
-    ? 'unwrap'
-    : 'standard';
+  if (!opts.unwrapSingleValue && !opts.unwrapSingleNegativeNumber) {
+    return 'standard';
+  }
+  return opts.selector ? 'unwrap-selector' : 'unwrap';
 }
 
 /**
@@ -64,9 +66,10 @@ function serialize(node, opts = {}) {
  * @param {{tree: Node, status: 'resolved' | 'unresolved', rootName: string, rootSpelling: string, calculation?: boolean}} result
  * @param {SerializeOptions} opts
  * @param {Writer} out
+ * @param {string} [next] Raw text of the source token after the result.
  * @return {boolean} Whether anything was printed.
  */
-function printResult(result, opts, out) {
+function printResult(result, opts, out, next) {
   const node = result.tree;
   checkCalculationDepth(node);
   const isCalc = result.calculation ?? isCalculationFunction(result.rootName);
@@ -103,7 +106,7 @@ function printResult(result, opts, out) {
   ) {
     emitWrappedRoot(node, session, wrapper);
   } else {
-    emitMathResult(node, session, wrapper);
+    emitMathResult(node, session, wrapper, next);
   }
   return true;
 }

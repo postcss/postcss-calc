@@ -1,3 +1,5 @@
+import { TokenType } from '@csstools/css-tokenizer';
+
 /** @typedef {import('@csstools/css-tokenizer').CSSToken} CSSToken */
 
 /**
@@ -40,4 +42,45 @@ function joinTokens(tokens, start, end) {
   return text;
 }
 
-export { joinTokens, offsetLookup };
+/**
+ * Whether `token` is an end-of-file token. It marks the end of a tokenized
+ * string, so one inside a list (for example from concatenated `tokenize`
+ * results) is not part of the CSS and is skipped.
+ *
+ * @param {CSSToken | undefined} token
+ * @return {boolean}
+ */
+function isEOF(token) {
+  return token?.[0] === TokenType.EOF;
+}
+
+/**
+ * The raw text of the first non-EOF token in `list[start, end)`.
+ *
+ * @param {CSSToken[]} list
+ * @param {number} start
+ * @param {number} end
+ * @return {string | undefined}
+ */
+function firstTextOf(list, start, end) {
+  for (let i = start; i < end; i++) {
+    if (!isEOF(list[i])) return list[i][1];
+  }
+  return undefined;
+}
+
+/**
+ * The raw text of the last non-EOF token in `list[0, end)`.
+ *
+ * @param {CSSToken[]} list
+ * @param {number} end
+ * @return {string | undefined}
+ */
+function lastTextBefore(list, end) {
+  for (let i = end - 1; i >= 0; i--) {
+    if (!isEOF(list[i])) return list[i][1];
+  }
+  return undefined;
+}
+
+export { firstTextOf, isEOF, joinTokens, lastTextBefore, offsetLookup };

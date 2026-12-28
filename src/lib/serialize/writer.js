@@ -2,7 +2,8 @@
 // text does not have to be tokenized again.
 import { TokenType } from '@csstools/css-tokenizer';
 
-import { firstCharOf, isEOF, spacingBetween } from './fuse.js';
+import { firstTextOf, isEOF } from '../offsets.js';
+import { spacingBetween } from './fuse.js';
 import { copyDetail, decodeIdentifier, numericDetail } from './token-values.js';
 
 /** @typedef {import('@csstools/css-tokenizer').CSSToken} CSSToken */
@@ -249,8 +250,8 @@ class Writer {
    */
   source(list, start, end) {
     this.flushMinus();
-    const first = firstCharOf(list, start, end);
-    if (first !== undefined) this.space(first);
+    const first = firstTextOf(list, start, end);
+    if (first !== undefined) this.space(first[0]);
     for (let i = start; i < end; i++) {
       const token = list[i];
       if (!isEOF(token)) {

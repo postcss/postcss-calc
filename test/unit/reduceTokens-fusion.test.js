@@ -72,8 +72,8 @@ describe('reduceCalc: unwrapped results keep their neighbours apart', () => {
     assert.equal(reduceCalc('foo(a calc(1px + 1px))', unwrap), 'foo(a 2px)');
   });
 
-  test('a plus sign before a number is not read as its sign', () => {
-    assert.equal(reduceCalc('+calc(50%)', unwrap), '+ 50%');
+  test('a number after a plus sign keeps calc()', () => {
+    assert.equal(reduceCalc('+calc(25% + 25%)', unwrap), '+calc(50%)');
   });
 });
 
@@ -108,6 +108,71 @@ describe('reduceTokens: separators at the replacement boundary', () => {
       ['2px']
     );
   });
+});
+
+const reducedParts = (parts, opts) => {
+  const tokens = parts.flatMap((css) => tokenize({ css }).slice(0, -1));
+  return raw(applyReplacements(tokens, reduceTokens(tokens, opts)));
+};
+
+const reducedAfterSign = (sign, fn, opts) =>
+  reducedParts(['size ', sign, fn], opts);
+
+// A caller can put a sign token directly before a function. A sum needs a space
+// on both sides of its sign, so the edited list must not gain one.
+describe('reduceTokens: a sign token before a function', () => {
+  for (const opts of [{}, unwrap]) {
+    test(`after "-" the function stays, ${JSON.stringify(opts)}`, () => {
+      assert.equal(
+        reducedAfterSign('-', 'calc(2px * 2)', opts),
+        'size -calc(2px * 2)'
+      );
+    });
+
+    test(`after "+" the result keeps calc(), ${JSON.stringify(opts)}`, () => {
+      assert.equal(
+        reducedAfterSign('+', 'calc(2px * 2)', opts),
+        'size +calc(4px)'
+      );
+    });
+
+    for (const [name, before, fn, after, expected] of [
+      [
+        'calc() in a var() fallback',
+        'calc(1px + 1px + var(--y,1px ',
+        'calc(1px + 1px)',
+        '))',
+        'calc(2px + var(--y,1px -calc(1px + 1px)))',
+      ],
+      [
+        'max() in a var() fallback',
+        'calc(1px + 1px + var(--y,1px ',
+        'max(1px,var(--z))',
+        '))',
+        'calc(2px + var(--y,1px -max(1px,var(--z))))',
+      ],
+      [
+        'calc() in an unknown function',
+        'calc(1px + 1px + foo(1px ',
+        'calc(1px + 1px)',
+        '))',
+        'calc(2px + foo(1px -calc(1px + 1px)))',
+      ],
+      [
+        'only the calc() that follows the sign',
+        'calc(1px + 1px + var(--y,1px ',
+        'calc(1px + 1px)',
+        ' calc(2px + 2px)))',
+        opts.unwrapSingleValue
+          ? 'calc(2px + var(--y,1px -calc(1px + 1px) 4px))'
+          : 'calc(2px + var(--y,1px -calc(1px + 1px) calc(4px)))',
+      ],
+    ]) {
+      test(`after "-" inside a calculation, ${name} stays, ${JSON.stringify(opts)}`, () => {
+        assert.equal(reducedParts([before, '-', fn, after], opts), expected);
+      });
+    }
+  }
 });
 
 // Concatenated `tokenize` results put an EOF token inside the list. It marks

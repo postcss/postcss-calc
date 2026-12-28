@@ -1,5 +1,5 @@
 // PostCSS adapter over the standalone component-value reducer.
-import reduceCalc from './reduce.js';
+import { reduceText } from './lib/reduce-text.js';
 import { hasPotentialMathFunction } from './lib/functions.js';
 /**
  * @typedef {object} PostCssCalcOptions
@@ -14,7 +14,7 @@ import { hasPotentialMathFunction } from './lib/functions.js';
 /** @typedef {Required<Omit<PostCssCalcOptions, 'onParseError'>> & Pick<PostCssCalcOptions, 'onParseError'>} ResolvedOptions */
 
 /**
- * Runs `reduceCalc` over one text property of a decl/atrule/rule node
+ * Runs the reducer over one text property of a decl/atrule/rule node
  * and updates it in place.
  *
  * @param {import('postcss').Declaration | import('postcss').AtRule | import('postcss').Rule} node
@@ -32,21 +32,28 @@ function applyTransform(node, prop, options, result) {
   if (!hasPotentialMathFunction(current)) {
     return;
   }
-  const transformed = reduceCalc(current, {
-    precision: options.precision,
-    warnWhenCannotResolve: options.warnWhenCannotResolve,
-    onParseError:
-      options.onParseError ??
-      ((error) => {
-        result.warn(error.message, { node });
-      }),
-    onWarn: (message) => {
-      result.warn(message, { plugin: 'postcss-calc', node });
+  const selector = prop === 'selector';
+  const transformed = reduceText(
+    current,
+    {
+      precision: options.precision,
+      warnWhenCannotResolve: options.warnWhenCannotResolve,
+      onParseError:
+        options.onParseError ??
+        ((error) => {
+          result.warn(error.message, { node });
+        }),
+      onWarn: (message) => {
+        result.warn(message, { plugin: 'postcss-calc', node });
+      },
+      // Selectors cannot contain calc(), so they always use `unwrapSingleValue`.
+      // That turns invalid selectors into valid ones on purpose: not making
+      // invalid CSS valid is a rule for values only. It still keeps calc()
+      // around a non-integer, which is invalid there either way.
+      unwrapSingleValue: selector || options.unwrapSingleValue,
     },
-    // Selectors cannot contain calc(), so they always use `unwrapSingleValue`.
-    // It keeps calc() around a non-integer, which is invalid there either way.
-    unwrapSingleValue: prop === 'selector' || options.unwrapSingleValue,
-  });
+    selector
+  );
   if (transformed !== current) {
     target[prop] = transformed;
   }

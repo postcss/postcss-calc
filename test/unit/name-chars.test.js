@@ -24,7 +24,7 @@ describe('a replacement is separated from a neighbouring character before it', (
 describe('a replacement is separated from a neighbouring name character', () => {
   const cases = [
     ['an ASCII underscore', 'foo(calc(1px + 1px)_)', 'foo(2px _)'],
-    ['an ASCII hyphen', 'foo(calc(1px + 1px)-)', 'foo(2px -)'],
+    ['an ASCII hyphen', 'foo(calc(1px + 1px)-a)', 'foo(2px -a)'],
     ['a Latin-1 letter', 'foo(calc(1px + 1px)é)', 'foo(2px é)'],
     ['an emoji', 'foo(calc(1px + 1px)\u{1F600})', 'foo(2px \u{1F600})'],
     ['a space', 'foo(calc(1px + 1px) \u{1F600})', 'foo(2px \u{1F600})'],
