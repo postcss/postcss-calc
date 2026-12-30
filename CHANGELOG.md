@@ -2,16 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
-## Unreleased
+## 11.3.4 (2026-12-30)
 
 ### Bug fixes
 
 - `unwrapSingleValue` no longer turns an invalid sum into a valid one. CSS
   requires a space on both sides of `+` and `-`, and browsers ignore a
-  declaration where one is missing. When a sign touched `calc()`, the plugin
-  added the missing space while removing `calc()`. A declaration that had no
-  effect in your source then took effect in the output, and could change how the
-  page looks. The plugin now keeps `calc()` there:
+  declaration where one is missing.
 
   ```css
   /* Input: browsers ignore this, there is no space after "+" */
@@ -27,11 +24,9 @@ All notable changes to this project will be documented in this file. See [commit
   If you want the declaration to apply, add the space to your source:
   `size + calc(2px * 2)`.
 
-- `reduceTokens` no longer makes the same mistake after a `-` token. If a math
-  function came directly after a `-` token, the replacement started with a space,
-  which could also make an invalid sum valid. The function now gets no
-  replacement. This only affects token lists that you build or edit yourself: in
-  CSS text, `-calc(` is a single token.
+- `reduceTokens` no longer inserts a space after a `-` token that directly
+  precedes a math function, which could also make an invalid sum valid. The
+  function is now left unchanged.
 
 ## 11.3.3 (2026-12-28)
 
